@@ -344,10 +344,143 @@
   border-top: 1px solid color-mix(in srgb, var(--mlh-white) 10%, transparent);
 }
 
+.mission-head__meters--top {
+  padding-top: 0;
+  padding-bottom: var(--space-3);
+  border-top: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--mlh-white) 10%, transparent);
+}
+
 @media (min-width: 760px) {
   .mission-head__meters {
     grid-template-columns: 156px minmax(0, 1fr);
   }
+}
+
+.overview-progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.region-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.region-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font: 600 12px/1.2 var(--font-body);
+  color: var(--mlh-grey-25);
+  background: color-mix(in srgb, var(--mlh-white) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mlh-white) 16%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.region-pill--done {
+  color: var(--mlh-black);
+  background: var(--mlh-green);
+  border-color: var(--mlh-black);
+  font-weight: 700;
+}
+
+/* ---------- Regional Navigation Tabs ---------- */
+.region-tabs {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .region-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.region-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font: 700 14px/1.2 var(--font-body);
+  color: var(--mlh-grey-10);
+  background: color-mix(in srgb, var(--mlh-white) 5%, transparent);
+  border: 2px solid color-mix(in srgb, var(--mlh-white) 16%, transparent);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.region-tab:hover {
+  border-color: var(--mlh-grey-25);
+}
+
+.region-tab:focus-visible {
+  outline: 3px solid var(--mlh-yellow);
+  outline-offset: 2px;
+}
+
+.region-tab--active {
+  background: color-mix(in srgb, var(--mlh-yellow) 16%, var(--mlh-black));
+  border-color: var(--mlh-yellow);
+  color: var(--mlh-white);
+}
+
+.region-tab--done:not(.region-tab--active) {
+  border-color: color-mix(in srgb, var(--mlh-green) 60%, transparent);
+}
+
+.region-tab__count {
+  font: 700 12px/1 var(--font-body);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--mlh-white) 12%, transparent);
+  color: var(--mlh-white);
+}
+
+.region-tab--done .region-tab__count {
+  background: var(--mlh-green);
+  color: var(--mlh-black);
+}
+
+.region-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.region-progress__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mlh-grey-10);
+}
+
+.region-progress__badge {
+  font: 9px/1 var(--font-display);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--mlh-green);
+  color: var(--mlh-black);
+}
+
+.region-progress__track {
+  height: 10px;
+  background: var(--mlh-grey-85);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.region-progress__fill {
+  height: 100%;
+  background: var(--mlh-yellow);
+  transition: width 450ms ease;
 }
 
 /* ---------- Campaign ring ---------- */
@@ -491,6 +624,11 @@
 .mission-banner--reward {
   background: var(--mlh-green);
   color: var(--mlh-black);
+}
+
+.mission-banner--region {
+  background: var(--mlh-purple);
+  color: var(--mlh-white);
 }
 
 @keyframes banner-pop {

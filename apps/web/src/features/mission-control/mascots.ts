@@ -43,7 +43,9 @@ export interface GuideState {
   totalCount: number;
   tieCount: number;
   levelTitle: string;
-  recentBannerKind?: "milestone" | "reward" | "note" | null;
+  recentBannerKind?: "milestone" | "region" | "reward" | "note" | null;
+  activeRegionLabel?: string | null;
+  clearedRegionLabel?: string | null;
 }
 
 export function missionGuidePrompt(state: GuideState): { mood: MascotMood; message: string } {
@@ -68,6 +70,13 @@ export function missionGuidePrompt(state: GuideState): { mood: MascotMood; messa
     };
   }
 
+  if (state.recentBannerKind === "region" && state.clearedRegionLabel) {
+    return {
+      mood: "celebrate",
+      message: `${state.clearedRegionLabel} region cleared! Pick another region tab to keep marching toward monthly launch.`,
+    };
+  }
+
   if (state.recentBannerKind === "milestone") {
     return {
       mood: "encourage",
@@ -76,9 +85,10 @@ export function missionGuidePrompt(state: GuideState): { mood: MascotMood; messa
   }
 
   if (state.readyCount > 0) {
+    const scope = state.activeRegionLabel && state.activeRegionLabel !== "All Events" ? ` in ${state.activeRegionLabel}` : "";
     return {
       mood: "encourage",
-      message: `${state.readyCount} mission${state.readyCount === 1 ? " is" : "s are"} conflict-free — hit Approve All ${state.readyCount} Ready for fast XP!`,
+      message: `${state.readyCount} mission${state.readyCount === 1 ? " is" : "s are"} conflict-free${scope} — approve for fast XP!`,
     };
   }
 

@@ -36,7 +36,25 @@ describe("missionGuidePrompt", () => {
       levelTitle: "Cadet",
     });
     expect(res.mood).toBe("encourage");
-    expect(res.message).toContain("Approve All 5 Ready");
+    expect(res.message).toContain("conflict-free");
+    expect(res.message).toContain("fast XP");
+  });
+
+  it("celebrates when a region is cleared", () => {
+    const res = missionGuidePrompt({
+      eventsCount: 12,
+      hasResult: true,
+      readyCount: 5,
+      attentionCount: 6,
+      approvedCount: 1,
+      totalCount: 12,
+      tieCount: 1,
+      levelTitle: "Cadet",
+      recentBannerKind: "region",
+      clearedRegionLabel: "APAC",
+    });
+    expect(res.mood).toBe("celebrate");
+    expect(res.message).toContain("APAC region cleared!");
   });
 
   it("nudges on unresolved ties once quick wins are cleared", () => {

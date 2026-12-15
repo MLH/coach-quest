@@ -17,6 +17,7 @@ export const DEMO_LEAGUE_NOTES: Record<string, string> = {
   "m-10": "Do not book travel — confirm organizer funding before ticketing.",
   "m-11": "Do not book travel yet — local or commuter coaCh preferred.",
   "m-6": "Hardware-centric coaCh preferred — robotics hardware prizes on site.",
+  "m-12": "Do not book travel — local Tokyo coaCh available.",
 };
 
 const availability = (weekends: string[], days: ("fri" | "sat" | "sun")[] = ["fri", "sat", "sun"]) =>
@@ -211,6 +212,24 @@ const COACHES: DemoCoach[] = [
     stamina: 40,
     experience: 2900,
     weekends: ["2027-01-08", "2027-01-15"],
+  },
+  {
+    id: "c-kenji",
+    name: "Kenji",
+    airport: "HND",
+    home: { city: "Tokyo", region: "13", country: "Japan" },
+    staffType: "Coach",
+    active: true,
+    assignments: 7,
+    monthsSinceLast: 2,
+    stage: "first_solo",
+    canTrain: false,
+    wantsToTrain: false,
+    languages: ["en", "ja"],
+    skills: ["hardware"],
+    stamina: 95,
+    experience: 1400,
+    weekends: ["2027-01-15"],
   },
 ];
 
@@ -489,6 +508,25 @@ export const demoEvents: MlhEvent[] = [
     endsAt: "2027-01-31T14:00:00+01:00",
     organizerArrivalAt: "2027-01-29T11:00:00+01:00",
     attendees: 180,
+    staffRequired: 1,
+  },
+  {
+    ...eventBase,
+    id: "m-12",
+    name: "Tokyo Hackfest",
+    leaguePriority: 2,
+    city: "Tokyo",
+    country: "Japan",
+    airport: "HND",
+    lat: 35.68,
+    lng: 139.77,
+    startDate: "2027-01-15",
+    endDate: "2027-01-17",
+    timezone: "Asia/Tokyo",
+    startsAt: "2027-01-15T17:00:00+09:00",
+    endsAt: "2027-01-17T14:00:00+09:00",
+    organizerArrivalAt: "2027-01-15T11:00:00+09:00",
+    attendees: 280,
     staffRequired: 1,
   },
 ];

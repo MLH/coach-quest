@@ -33,6 +33,14 @@ import {
 import { ProgressRing, XpBar } from "./components/ProgressRing";
 import { prefersReducedMotion, sounds } from "./sound";
 import { CSV_TEMPLATE, parseEventsCsv, type CsvRowError } from "./csv";
+import {
+  REGION_TABS,
+  STAFFING_REGIONS,
+  regionLabel,
+  regionOfEvent,
+  summarizeRegion,
+  type MissionRegion,
+} from "./regions";
 import { DEMO_LEAGUE_NOTES, DEMO_MONTH, coachesForMonth, demoCoaches, demoEvents, eventsForMonth } from "./syntheticMonth";
 
 const BLOCKING_FLAGS = new Set(["unstaffed", "understaffed", "tie_needs_admin", "training_conflict", "staff_count_mismatch"]);
@@ -166,12 +174,14 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
   const [decisions, setDecisions] = useState<Decisions>({});
   const [adjustments, setAdjustments] = useState<Record<string, string>>({});
   const [openAtGeneration, setOpenAtGeneration] = useState<Record<string, boolean>>({});
+  const [selectedRegion, setSelectedRegion] = useState<MissionRegion>("all");
   const [running, setRunning] = useState(false);
   const [gained, setGained] = useState<number | null>(null);
-  const [banner, setBanner] = useState<{ kind: "milestone" | "reward" | "note"; text: string } | null>(null);
+  const [banner, setBanner] = useState<{ kind: "milestone" | "region" | "reward" | "note"; text: string } | null>(null);
+  const [lastClearedRegion, setLastClearedRegion] = useState<string | null>(null);
   const bannerTimer = useRef<number | null>(null);
 
-  const showBanner = useCallback((next: { kind: "milestone" | "reward" | "note"; text: string }, autoHideMs?: number) => {
+  const showBanner = useCallback((next: { kind: "milestone" | "region" | "reward" | "note"; text: string }, autoHideMs?: number) => {
     if (bannerTimer.current) {
       window.clearTimeout(bannerTimer.current);
       bannerTimer.current = null;
@@ -189,6 +199,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
   const [soundOn, setSoundOn] = useState(false);
   const previousXp = useRef(0);
   const previousPercent = useRef(0);
+  const previousRegionDone = useRef<Record<string, boolean>>({});
 
   const monthCoaches = useMemo(() => coachesForMonth(month), [month]);
   const proposals = useMemo(() => (result ? withAdjustments(result.proposals, adjustments) : []), [result, adjustments]);
@@ -210,10 +221,27 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
     [proposals, decisions, awards, resolved],
   );
 
+  const regionSummaries = useMemo(() => {
+    const hasOpen = (proposal: EventProposal) => openIssues(proposal).length > 0;
+    return Object.fromEntries(
+      REGION_TABS.map((tab) => [
+        tab.key,
+        summarizeRegion({
+          region: tab.key,
+          proposals,
+          eventsById: byId,
+          decisions,
+          hasOpenIssues: hasOpen,
+        }),
+      ]),
+    ) as Record<MissionRegion, ReturnType<typeof summarizeRegion>>;
+  }, [proposals, byId, decisions]);
+
   const grouped = useMemo(() => {
     const withEvent = proposals
       .map((proposal) => ({ proposal, event: byId.get(proposal.eventId)! }))
       .filter(({ event }) => Boolean(event))
+      .filter(({ event }) => selectedRegion === "all" || regionOfEvent(event) === selectedRegion)
       .sort((a, b) => (a.event.leaguePriority ?? 9) - (b.event.leaguePriority ?? 9));
 
     return {
@@ -221,7 +249,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
       attention: withEvent.filter(({ proposal }) => openIssues(proposal).length > 0),
       approved: withEvent.filter(({ proposal }) => openIssues(proposal).length === 0 && decisions[proposal.eventId]?.status === "approved"),
     };
-  }, [proposals, byId, decisions]);
+  }, [proposals, byId, decisions, selectedRegion]);
 
   useEffect(() => {
     if (xp > previousXp.current) {
@@ -236,22 +264,44 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
 
   useEffect(() => {
     if (!result) return;
+    const newlyCleared = STAFFING_REGIONS.filter(
+      (region) => regionSummaries[region].complete && !previousRegionDone.current[region],
+    );
+    for (const region of STAFFING_REGIONS) {
+      previousRegionDone.current[region] = regionSummaries[region].complete;
+    }
+
     const crossed = milestonesBetween(previousPercent.current, progress.percent);
     previousPercent.current = progress.percent;
-    if (!crossed.length) return;
-    const milestone = crossed[crossed.length - 1];
-    showBanner(
-      {
-        kind: "milestone",
-        text:
-          milestone === 100
-            ? "100% of missions approved — ready to launch!"
-            : `${milestone}% of missions approved!`,
-      },
-      3400,
-    );
-    if (soundOn) sounds.milestone();
-  }, [progress.percent, result, soundOn]);
+    if (crossed.length) {
+      const milestone = crossed[crossed.length - 1];
+      showBanner(
+        {
+          kind: "milestone",
+          text:
+            milestone === 100
+              ? "100% of missions approved — ready to launch!"
+              : `${milestone}% of missions approved!`,
+        },
+        3400,
+      );
+      if (soundOn) sounds.milestone();
+      return;
+    }
+
+    if (newlyCleared.length && progress.approved < progress.total) {
+      const doneRegion = regionSummaries[newlyCleared[0]];
+      setLastClearedRegion(doneRegion.label);
+      showBanner(
+        {
+          kind: "region",
+          text: `★ ${doneRegion.label} region cleared (${doneRegion.approved}/${doneRegion.total}) — onward to monthly launch!`,
+        },
+        3600,
+      );
+      if (soundOn) sounds.milestone();
+    }
+  }, [progress.percent, progress.approved, progress.total, regionSummaries, result, soundOn, showBanner]);
 
   const generate = useCallback(async () => {
     setRunning(true);
@@ -265,8 +315,10 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
     setAdjustments({});
     setApprovedExpanded(false);
     setCelebrating(false);
+    setLastClearedRegion(null);
     previousXp.current = 0;
     previousPercent.current = 0;
+    previousRegionDone.current = {};
     try {
       const run = await runAllocation({ targetMonth: month, runDate: RUN_DATE, coaches: monthCoaches, events }, {});
       const open: Record<string, boolean> = {};
@@ -315,10 +367,23 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
   }, []);
 
   const approveAllReady = useCallback(() => {
+    const scopeProposals = proposals.filter((proposal) => {
+      if (openIssues(proposal).length > 0) return false;
+      if (selectedRegion === "all") return true;
+      const event = byId.get(proposal.eventId);
+      return event ? regionOfEvent(event) === selectedRegion : false;
+    });
+    const scopeEarned = xpTotal(
+      awardsFor(
+        scopeProposals,
+        events,
+        Object.fromEntries(scopeProposals.map((proposal) => [proposal.eventId, { status: "approved" as const }])),
+      ),
+    );
     setDecisions((current) => {
       const next = { ...current };
-      for (const proposal of proposals) {
-        if (openIssues(proposal).length === 0) next[proposal.eventId] = { status: "approved", at: new Date().toISOString() };
+      for (const proposal of scopeProposals) {
+        next[proposal.eventId] = { status: "approved", at: new Date().toISOString() };
       }
       const nextProgress = progressFor(proposals, next);
       if (nextProgress.approved === nextProgress.total && nextProgress.total > 0) {
@@ -327,8 +392,17 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
       }
       return next;
     });
+    if (selectedRegion !== "all" && scopeProposals.length > 0) {
+      showBanner(
+        {
+          kind: "reward",
+          text: `+${scopeEarned} XP · Approved ${scopeProposals.length} in ${regionLabel(selectedRegion)}!`,
+        },
+        2400,
+      );
+    }
     if (soundOn) sounds.approve();
-  }, [proposals, soundOn]);
+  }, [proposals, selectedRegion, byId, events, soundOn, showBanner]);
 
   const resolveTie = useCallback(
     (tieIndex: number, optionIndex: 0 | 1) => {
@@ -417,23 +491,39 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
     URL.revokeObjectURL(url);
   }, []);
 
+  const activeSummary = regionSummaries[selectedRegion];
+  const globalReadyCount = regionSummaries.all.ready;
+  const globalAttentionCount = regionSummaries.all.attention;
   const readyCount = grouped.ready.length;
   const attentionCount = grouped.attention.length;
   const approvedCount = grouped.approved.length;
+  const visibleTies = useMemo(() => {
+    if (!result?.ties.length) return [];
+    if (selectedRegion === "all") return result.ties;
+    return result.ties.filter((tie) =>
+      tie.eventIds.some((eventId) => {
+        const event = byId.get(eventId);
+        return event ? regionOfEvent(event) === selectedRegion : false;
+      }),
+    );
+  }, [result, selectedRegion, byId]);
   const allApproved = Boolean(result) && progress.total > 0 && progress.approved === progress.total;
   const currentStage = !events.length ? 1 : !result ? 2 : allApproved ? 4 : 3;
   const reduced = prefersReducedMotion();
   const monthLabel = formatMonthLabel(month);
+  const activeRegionName = regionLabel(selectedRegion);
   const guide = missionGuidePrompt({
     eventsCount: events.length,
     hasResult: Boolean(result),
     readyCount,
     attentionCount,
-    approvedCount,
+    approvedCount: progress.approved,
     totalCount: progress.total,
-    tieCount: result?.ties.length ?? 0,
+    tieCount: visibleTies.length,
     levelTitle: level.title,
     recentBannerKind: banner?.kind ?? null,
+    activeRegionLabel: activeRegionName,
+    clearedRegionLabel: lastClearedRegion,
   });
 
   const steps = [
@@ -454,7 +544,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
     {
       num: 3,
       title: "Review Assignments",
-      meta: result ? `${readyCount} ready · ${attentionCount} to review` : "Waiting for step 2",
+      meta: result ? `${globalReadyCount} ready · ${globalAttentionCount} to review` : "Waiting for step 2",
       done: allApproved,
       active: currentStage === 3,
     },
@@ -539,9 +629,9 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                   : currentStage === 2
                     ? `${events.length} events loaded. Run matching to propose coaCh assignments.`
                     : currentStage === 3
-                      ? readyCount > 0
-                        ? `Step 3: Approve ${readyCount} ready mission${readyCount === 1 ? "" : "s"}, then resolve ${attentionCount} item${attentionCount === 1 ? "" : "s"} needing review.`
-                        : `Step 3: Resolve ${attentionCount} remaining exception${attentionCount === 1 ? "" : "s"} to launch this month.`
+                      ? globalReadyCount > 0
+                        ? `Step 3: ${globalReadyCount} ready mission${globalReadyCount === 1 ? "" : "s"} and ${globalAttentionCount} exception${globalAttentionCount === 1 ? "" : "s"} across the month. Use regions below to work in smaller chunks.`
+                        : `Step 3: Resolve ${globalAttentionCount} remaining exception${globalAttentionCount === 1 ? "" : "s"} to launch this month.`
                       : "All missions are approved! Review your launch summary when ready."}
               </p>
             </div>
@@ -568,7 +658,11 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                   {readyCount > 0 ? (
                     <button type="button" className="btn btn--cta" onClick={approveAllReady}>
                       <CheckCircleIcon />
-                      <span>Approve All {readyCount} Ready</span>
+                      <span>
+                        {selectedRegion === "all"
+                          ? `Approve All ${readyCount} Ready`
+                          : `Approve ${readyCount} Ready in ${activeRegionName}`}
+                      </span>
                     </button>
                   ) : null}
                   <button type="button" className="btn btn--neutral" onClick={() => void generate()} disabled={running}>
@@ -650,9 +744,11 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
               className={
                 banner.kind === "milestone"
                   ? "mission-banner"
-                  : banner.kind === "reward"
-                    ? "mission-banner mission-banner--reward"
-                    : "mc-status"
+                  : banner.kind === "region"
+                    ? "mission-banner mission-banner--region"
+                    : banner.kind === "reward"
+                      ? "mission-banner mission-banner--reward"
+                      : "mc-status"
               }
               role="status"
             >
@@ -680,32 +776,103 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
           </section>
         ) : (
           <>
-            {/* Overview Metrics + Progress Ring / XP */}
+            {/* Overall Monthly Progress + Regional Navigation Tabs + Regional Breakdown */}
             <section className="card mc-overview" aria-label="Campaign overview">
-              <div className="stats-grid">
-                <div className="stat stat--neutral">
-                  <span className="stat__label">Total Missions</span>
-                  <strong className="stat__value">{progress.total}</strong>
-                </div>
-                <div className="stat stat--ready">
-                  <span className="stat__label">Ready to Approve</span>
-                  <strong className="stat__value">{readyCount}</strong>
-                </div>
-                <div className={`stat ${attentionCount > 0 ? "stat--attention" : "stat--done"}`}>
-                  <span className="stat__label">Needs Attention</span>
-                  <strong className="stat__value">{attentionCount}</strong>
-                </div>
-                <div className="stat stat--done">
-                  <span className="stat__label">Approved</span>
-                  <strong className="stat__value">{approvedCount}</strong>
+              <div className="mission-head__meters mission-head__meters--top">
+                <ProgressRing
+                  percent={progress.percent}
+                  label="monthly"
+                  caption={`${progress.approved}/${progress.total} overall`}
+                />
+                <div className="overview-progress">
+                  <XpBar {...level} xp={xp} gained={gained} />
+                  <div className="region-badges" aria-label="Regional campaign milestones">
+                    {STAFFING_REGIONS.map((region) => {
+                      const summary = regionSummaries[region];
+                      return (
+                        <span
+                          key={region}
+                          className={`region-pill${summary.complete ? " region-pill--done" : ""}`}
+                        >
+                          {summary.complete ? <CheckCircleIcon /> : null}
+                          <span>
+                            {summary.label}: {summary.approved}/{summary.total}
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
-              <div className="mission-head__meters">
-                <ProgressRing percent={progress.percent} label="approved" caption={`${progress.staffed} fully staffed`} />
-                <XpBar {...level} xp={xp} gained={gained} />
+              <div className="region-tabs" role="tablist" aria-label="Filter missions by region">
+                {REGION_TABS.map((tab) => {
+                  const summary = regionSummaries[tab.key];
+                  const active = selectedRegion === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`region-tab${active ? " region-tab--active" : ""}${summary.complete ? " region-tab--done" : ""}`}
+                      onClick={() => setSelectedRegion(tab.key)}
+                    >
+                      <span className="region-tab__name">{tab.label}</span>
+                      <span className="region-tab__count">
+                        {summary.complete ? "✓ " : ""}
+                        {summary.approved}/{summary.total}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+
+              <div className="stats-grid">
+                <div className="stat stat--neutral">
+                  <span className="stat__label">
+                    {selectedRegion === "all" ? "Total Missions" : `${activeRegionName} Missions`}
+                  </span>
+                  <strong className="stat__value">{activeSummary.total}</strong>
+                </div>
+                <div className="stat stat--ready">
+                  <span className="stat__label">Ready to Approve</span>
+                  <strong className="stat__value">{activeSummary.ready}</strong>
+                </div>
+                <div className={`stat ${activeSummary.attention > 0 ? "stat--attention" : "stat--done"}`}>
+                  <span className="stat__label">Needs Attention</span>
+                  <strong className="stat__value">{activeSummary.attention}</strong>
+                </div>
+                <div className="stat stat--done">
+                  <span className="stat__label">Approved</span>
+                  <strong className="stat__value">{activeSummary.approved}</strong>
+                </div>
+              </div>
+
+              {selectedRegion !== "all" ? (
+                <div className="region-progress">
+                  <div className="region-progress__head">
+                    <span>
+                      {activeRegionName} progress: {activeSummary.approved} of {activeSummary.total} approved (
+                      {activeSummary.percent}%)
+                    </span>
+                    {activeSummary.complete ? (
+                      <span className="region-progress__badge">★ Region Cleared!</span>
+                    ) : null}
+                  </div>
+                  <div className="region-progress__track" aria-hidden="true">
+                    <div className="region-progress__fill" style={{ width: `${activeSummary.percent}%` }} />
+                  </div>
+                </div>
+              ) : null}
             </section>
+
+            {activeSummary.total === 0 ? (
+              <section className="card mc-empty">
+                <p className="mc-empty__title">No {activeRegionName} missions this month</p>
+                <p className="mc-hint">Switch tabs above to review other regions or All Events.</p>
+              </section>
+            ) : null}
 
             {/* Section 1: Quick Wins (Ready to Approve) */}
             {readyCount > 0 ? (
@@ -725,7 +892,11 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                   </div>
                   <button type="button" className="btn btn--sm btn--cta" onClick={approveAllReady}>
                     <CheckCircleIcon />
-                    <span>Approve All {readyCount} Ready</span>
+                    <span>
+                      {selectedRegion === "all"
+                        ? `Approve All ${readyCount} Ready`
+                        : `Approve ${readyCount} in ${activeRegionName}`}
+                    </span>
                   </button>
                 </header>
 
@@ -767,9 +938,10 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                   </div>
                 </header>
 
-                {result.ties.length ? (
+                {visibleTies.length ? (
                   <div className="ties-list">
                     {result.ties.map((tie, tieIndex) => {
+                      if (!visibleTies.includes(tie)) return null;
                       const names = tie.eventIds.map((eventId) => byId.get(eventId)?.name ?? eventId);
                       const coach = /both need ([^;.,]+)/.exec(tie.explanation)?.[1] ?? /over ([^;.,]+)/.exec(tie.explanation)?.[1];
                       return (
