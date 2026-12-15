@@ -11,6 +11,7 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "sync:zoho": "npm run sync:zoho -w @coach-quest/web",
+    "sync:allocation": "npm run sync:allocation -w @coach-quest/api",
     "dev:api": "npm run dev -w @coach-quest/api",
     "start:api": "npm run start -w @coach-quest/api"
   },
