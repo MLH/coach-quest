@@ -187,22 +187,32 @@ export function CoachMapPage({
                     {task.owner === "coach" ? (
                       <button
                         type="button"
-                        className="quest__tick"
+                        className="quest__row"
                         aria-pressed={task.done}
-                        aria-label={`${task.label}${task.done ? ", done" : ""}`}
+                        aria-label={`${task.label}${task.done ? ", done — activate to undo" : ", not done — activate to mark done"}`}
                         onClick={() => toggleTask(task.key)}
                       >
-                        {task.done ? "★" : index + 1}
+                        <span className={`quest__tick${task.done ? " quest__tick--on" : ""}`} aria-hidden>
+                          {task.done ? "★" : index + 1}
+                        </span>
+                        <span className="quest__label">
+                          <span className="quest__name">{task.label}</span>
+                          <span className="quest__kind">{task.detail}</span>
+                        </span>
+                        <span className="quest__action">{task.done ? "TAP TO UNDO" : "MARK DONE"}</span>
                       </button>
                     ) : (
-                      <span className="quest__tick quest__tick--staff" title="MLH closes this one" aria-hidden>
-                        {task.done ? "★" : index + 1}
+                      <span className="quest__row quest__row--locked">
+                        <span className="quest__tick" aria-hidden>
+                          {task.done ? "★" : index + 1}
+                        </span>
+                        <span className="quest__label">
+                          <span className="quest__name">{task.label}</span>
+                          <span className="quest__kind">{task.detail}</span>
+                        </span>
+                        <span className="quest__action">MLH</span>
                       </span>
                     )}
-                    <div className="quest__label">
-                      <span>{task.label}</span>
-                      <span className="quest__kind">{task.detail}</span>
-                    </div>
                   </li>
                 ))}
               </ol>

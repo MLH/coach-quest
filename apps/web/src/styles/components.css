@@ -811,12 +811,51 @@
   gap: 2px;
 }
 
-.quest__tick--staff {
-  display: inline-flex;
+/* The whole row is the control, so the target is the row and not a 22px glyph. */
+.quest__row {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
   align-items: center;
-  justify-content: center;
-  color: var(--mlh-grey-50);
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.quest__row--locked {
   cursor: default;
+}
+
+.quest__row:focus-visible {
+  outline: 2px solid var(--mlh-yellow);
+  outline-offset: 4px;
+}
+
+.quest__row:hover .quest__action {
+  color: var(--mlh-yellow);
+}
+
+.quest__row--locked:hover .quest__action {
+  color: var(--mlh-grey-50);
+}
+
+.quest__name {
+  color: inherit;
+}
+
+.quest__action {
+  font: 10px var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--mlh-grey-50);
+}
+
+.quest__tick--on {
+  color: var(--color-stamina);
 }
 
 .pack {
@@ -905,17 +944,8 @@
 
 .quest__tick {
   min-width: 22px;
-  padding: 0;
   font: 10px var(--font-display);
   color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.quest__tick:focus-visible {
-  outline: 2px solid var(--mlh-yellow);
-  outline-offset: 2px;
 }
 
 /* A parked plane sits still; an airborne one bobs a pixel. */
