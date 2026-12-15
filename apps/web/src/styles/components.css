@@ -854,3 +854,24 @@
   outline: 2px solid var(--mlh-yellow);
   outline-offset: 2px;
 }
+
+/* A parked plane sits still; an airborne one bobs a pixel. */
+.map__plane-bob {
+  animation: map-bob 800ms steps(2, end) infinite;
+}
+
+@keyframes map-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__plane-bob {
+    animation: none;
+  }
+}

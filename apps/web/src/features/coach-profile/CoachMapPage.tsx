@@ -78,7 +78,12 @@ export function CoachMapPage({
   }, [coach]);
 
   const home = pointFor(coach.zoho.location.country, coach.zoho.location.region);
-  const destination = next ? pointFor(next.eventLocation.country, next.eventLocation.region) : null;
+  // The event's own coordinates when the allocation import has them; otherwise the
+  // country/state the hotel sits in.
+  const destination = next
+    ? (next.eventCoordinates ??
+      pointFor(next.eventLocation.country, next.eventLocation.region))
+    : null;
   const journeyKey = next ? `${coach.id}:${next.eventId}:${next.startDate}` : "";
 
   const [doneTasks, setDoneTasks] = useState<string[]>(() => (journeyKey ? readJourneyProgress(journeyKey) : []));
