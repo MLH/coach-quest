@@ -125,6 +125,16 @@ describe("mapZohoProfile", () => {
     expect(withoutArt.zoho.art.reference).toBeNull();
   });
 
+  it("reads a lookup field's label instead of an object", () => {
+    const withLookup = buildProfile({
+      staff: { ...mira, Debut_Hackathon: { ID: "e1", semester_identifier: "uOttaHack - s2021", zc_display_value: "uOttaHack - s2021" } },
+      assignments: assignmentsFor(mira.ID),
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(withLookup.zoho.firstEvent).toBe("uOttaHack - s2021");
+    expect(withLookup.zoho.firstEvent).not.toContain("object");
+  });
+
   it("starts availability empty until the coaCh submits it", () => {
     expect(profileFor(mira).app.availability).toEqual([]);
   });

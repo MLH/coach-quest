@@ -48,3 +48,14 @@ export function accessForToken(tokens, token) {
 export function recordIdForToken(tokens, token) {
   return accessForToken(tokens, token)?.recordId ?? null;
 }
+
+/**
+ * Who gets the directory: a Full Time MLHer. `Types` is the reliable signal —
+ * staff records often leave `Full_Time_Employee_Number` blank while still
+ * listing "Full-Time MLHer" — so either one counts.
+ */
+export function roleForStaffRow(row) {
+  const employeeNumber = typeof row?.Full_Time_Employee_Number === "string" ? row.Full_Time_Employee_Number.trim() : "";
+  const types = Array.isArray(row?.Types) ? row.Types : [];
+  return employeeNumber || types.includes("Full-Time MLHer") ? ADMIN : COACH;
+}

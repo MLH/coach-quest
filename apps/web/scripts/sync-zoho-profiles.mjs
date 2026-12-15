@@ -23,6 +23,7 @@
  *   npm run sync:zoho -w @coach-quest/web
  */
 import { createHash, randomBytes } from "node:crypto";
+import { roleForStaffRow } from "../../api/src/access.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -183,7 +184,7 @@ async function mintAccessLinks(staff) {
     const token = typeof kept === "string" && kept.length >= 32 ? kept : randomBytes(24).toString("base64url");
     if (token !== kept) minted += 1;
     // A Full Time MLHer staffs coaChes, so their link also opens the directory.
-    const role = typeof row.Full_Time_Employee_Number === "string" && row.Full_Time_Employee_Number.trim() ? "admin" : "coach";
+    const role = roleForStaffRow(row);
     links[row.ID] = { token, role };
     hashes[row.ID] = { hash: createHash("sha256").update(token, "utf8").digest("hex"), role };
   }
