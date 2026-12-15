@@ -4,23 +4,23 @@
  * point is that the Amazon has trees and the Himalaya has peaks, not that any
  * single sprite sits at a real coordinate.
  */
-export type DecorKind = "tree" | "mountain";
+export type DecorKind = "forest" | "mountain";
 
 export const MAP_DECOR: { lat: number; lon: number; kind: DecorKind }[] = [
   // Boreal forest and tundra scrub
-  { lat: 62, lon: -105, kind: "tree" }, { lat: 58, lon: -90, kind: "tree" }, { lat: 55, lon: -70, kind: "tree" },
-  { lat: 63, lon: -120, kind: "tree" }, { lat: 60, lon: 95, kind: "tree" }, { lat: 58, lon: 115, kind: "tree" },
-  { lat: 64, lon: 30, kind: "tree" }, { lat: 61, lon: 55, kind: "tree" },
+  { lat: 62, lon: -105, kind: "forest" }, { lat: 58, lon: -90, kind: "forest" }, { lat: 55, lon: -70, kind: "forest" },
+  { lat: 63, lon: -120, kind: "forest" }, { lat: 60, lon: 95, kind: "forest" }, { lat: 58, lon: 115, kind: "forest" },
+  { lat: 64, lon: 30, kind: "forest" }, { lat: 61, lon: 55, kind: "forest" },
   // Temperate forest
-  { lat: 45, lon: -78, kind: "tree" }, { lat: 38, lon: -84, kind: "tree" }, { lat: 47, lon: 8, kind: "tree" },
-  { lat: 52, lon: 22, kind: "tree" }, { lat: 44, lon: 26, kind: "tree" }, { lat: 36, lon: 138, kind: "tree" },
+  { lat: 45, lon: -78, kind: "forest" }, { lat: 38, lon: -84, kind: "forest" }, { lat: 47, lon: 8, kind: "forest" },
+  { lat: 52, lon: 22, kind: "forest" }, { lat: 44, lon: 26, kind: "forest" }, { lat: 36, lon: 138, kind: "forest" },
   // Tropical forest
-  { lat: -4, lon: -62, kind: "tree" }, { lat: -8, lon: -50, kind: "tree" }, { lat: 0, lon: 23, kind: "tree" },
-  { lat: -6, lon: 20, kind: "tree" }, { lat: 4, lon: 106, kind: "tree" }, { lat: -4, lon: 138, kind: "tree" },
-  { lat: 12, lon: 78, kind: "tree" }, { lat: 22, lon: 100, kind: "tree" },
+  { lat: -4, lon: -62, kind: "forest" }, { lat: -8, lon: -50, kind: "forest" }, { lat: 0, lon: 23, kind: "forest" },
+  { lat: -6, lon: 20, kind: "forest" }, { lat: 4, lon: 106, kind: "forest" }, { lat: -4, lon: 138, kind: "forest" },
+  { lat: 12, lon: 78, kind: "forest" }, { lat: 22, lon: 100, kind: "forest" },
   // Savanna and scrub
-  { lat: -18, lon: 28, kind: "tree" }, { lat: -24, lon: 133, kind: "tree" }, { lat: -30, lon: 148, kind: "tree" },
-  { lat: 14, lon: -14, kind: "tree" }, { lat: 30, lon: 70, kind: "tree" },
+  { lat: -18, lon: 28, kind: "forest" }, { lat: -24, lon: 133, kind: "forest" }, { lat: -30, lon: 148, kind: "forest" },
+  { lat: 14, lon: -14, kind: "forest" }, { lat: 30, lon: 70, kind: "forest" },
   // Mountain ranges
   { lat: 45, lon: -114, kind: "mountain" }, { lat: 34, lon: -107, kind: "mountain" }, { lat: 19, lon: -99, kind: "mountain" },
   { lat: -20, lon: -68, kind: "mountain" }, { lat: -40, lon: -71, kind: "mountain" }, { lat: 46, lon: 10, kind: "mountain" },

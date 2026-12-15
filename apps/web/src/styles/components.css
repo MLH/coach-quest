@@ -819,19 +819,27 @@
   opacity: 0.85;
 }
 
-.map__milestone {
+.map__milestone-pole {
+  fill: var(--mlh-black);
+}
+
+.map__milestone-foot {
+  fill: var(--mlh-black);
+  opacity: 0.35;
+}
+
+.map__milestone-flag {
   fill: var(--mlh-grey-50);
   stroke: var(--mlh-black);
+  stroke-width: 0.4;
 }
 
-.map__milestone--next {
+.map__milestone--next .map__milestone-flag {
   fill: var(--mlh-yellow);
-  stroke: var(--mlh-black);
 }
 
-.map__milestone--done {
+.map__milestone--done .map__milestone-flag {
   fill: var(--mlh-green);
-  stroke: var(--mlh-white);
 }
 
 @media (prefers-reduced-motion: reduce) {
