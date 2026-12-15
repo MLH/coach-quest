@@ -1,5 +1,8 @@
 export type AvailabilityType = "2-day" | "3-day";
 export type EventSize = "small" | "medium" | "large"; // large = 800+ attendees
+/** Zoho assignment categories. The engine only allocates "member" events. */
+export type AssignmentCategory = "member" | "other";
+export type TrainingEventType = "cohort" | "paired" | "debut";
 export type AllocationStatus =
   | "proposed"
   | "approved"
@@ -45,13 +48,28 @@ export interface MlhEvent {
   lng: number;
   startDate: string;
   endDate: string;
+  /** IANA timezone of the venue, e.g. "America/New_York". */
+  timezone: string;
+  /** Opening, ISO datetime with offset. */
+  startsAt: string;
+  /** Closing ceremony end, ISO datetime with offset. Return flights depart 4-5h later. */
+  endsAt: string;
+  /** Organizer arrival on the start day (Zoho), ISO datetime with offset. */
+  organizerArrivalAt: string;
+  assignmentCategory: AssignmentCategory;
+  /** Set by admin when the event is designated for training. */
+  trainingType?: TrainingEventType;
   attendees: number;
   staffRequired: 1 | 2; // 800+ attendees requires 2
   drivingRequired: boolean;
   travelCostTier: 1 | 2 | 3 | 4 | 5; // 1 = cheapest
   travelEase: 1 | 2 | 3 | 4 | 5; // 5 = easiest
   language: string;
-  requests: { staffPreference?: string[]; hardwareExpertise?: boolean };
+  requests: {
+    /** Requested coach ids. Boost only; not always honored. */
+    staffPreference?: string[];
+    hardwareExpertise?: boolean;
+  };
 }
 
 export interface ScoreBreakdown {
