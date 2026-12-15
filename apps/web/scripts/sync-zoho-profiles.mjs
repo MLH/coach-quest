@@ -38,7 +38,66 @@ const REPORTS = {
 /** Only coaChes; the same Staff form also holds Event Staff, Streamers and other MLHers. */
 const STAFF_CRITERIA = 'Type == "Coach"';
 
-const outFile = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "zoho-profiles.json");
+const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
+const outFile = join(publicDir, "zoho-profiles.json");
+const artDir = join(publicDir, "coach-art");
+
+/** Zoho offers the finished cartoon first; the reference photo is only a fallback. */
+const CARTOON_FIELDS = ["MLHer_Cartoon", "MLHer_Cartoon1"];
+const REFERENCE_FIELDS = ["Reference_Photo_1", "Reference_Photo_2", "Reference_Photo_3"];
+
+/** Browsers cannot display HEIC, so those reference photos are skipped. */
+const WEB_IMAGE = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
+
+/**
+ * Creator answers a file field with a path inside the API, not a public URL, and
+ * the download needs the same OAuth token. So the sync copies the files next to
+ * the snapshot; a deployed apps/api would upload them to object storage instead.
+ */
+async function downloadFile(token, relativePath) {
+  const url = relativePath.startsWith("http") ? relativePath : `${CREATOR_URL}${relativePath}`;
+  const response = await fetch(url, { headers: { Authorization: `Zoho-oauthtoken ${token}` } });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+function firstFile(row, fields) {
+  for (const field of fields) {
+    const value = row[field];
+    if (typeof value === "string" && value.startsWith("/") && WEB_IMAGE.test(value)) return value;
+  }
+  return null;
+}
+
+function extensionOf(relativePath) {
+  const filepath = new URL(relativePath, CREATOR_URL).searchParams.get("filepath") ?? relativePath;
+  return (/\.(png|jpe?g|gif|webp|svg|avif)$/i.exec(filepath)?.[0] ?? ".png").toLowerCase().replace(".jpeg", ".jpg");
+}
+
+async function collectCartoons(token, staff) {
+  await mkdir(artDir, { recursive: true });
+  const cartoons = {};
+  let downloaded = 0;
+  for (const row of staff) {
+    const cartoonPath = firstFile(row, CARTOON_FIELDS);
+    const referencePath = firstFile(row, REFERENCE_FIELDS);
+    if (!cartoonPath && !referencePath) continue;
+    const entry = {};
+    for (const [key, path] of [["cartoon", cartoonPath], ["reference", referencePath]]) {
+      if (!path) continue;
+      const fileName = `${key}-${row.ID}${extensionOf(path)}`;
+      try {
+        await writeFile(join(artDir, fileName), await downloadFile(token, path));
+        entry[key] = `coach-art/${fileName}`;
+        downloaded += 1;
+      } catch (error) {
+        console.warn(`  ${key} for ${row.ID} skipped: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+    if (Object.keys(entry).length > 0) cartoons[row.ID] = entry;
+  }
+  return { cartoons, downloaded };
+}
 
 async function accessToken() {
   if (process.env.ZOHO_ACCESS_TOKEN) return process.env.ZOHO_ACCESS_TOKEN;
@@ -94,18 +153,20 @@ async function main() {
   ]);
 
   const coachIds = new Set(staff.map((row) => row.ID));
+  const { cartoons, downloaded } = await collectCartoons(token, staff);
   const snapshot = {
     generatedAt: new Date().toISOString(),
     reports: REPORTS,
     staff,
     assignments: assignments.filter((row) => coachIds.has(row.Staff?.ID)),
+    cartoons,
   };
 
   await mkdir(dirname(outFile), { recursive: true });
   await writeFile(outFile, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
 
   console.log(
-    `Wrote ${outFile}\n  ${staff.length} coaChes, ${snapshot.assignments.length} assignments`,
+    `Wrote ${outFile}\n  ${staff.length} coaChes, ${snapshot.assignments.length} assignments, ${downloaded} cartoon files in ${artDir}`,
   );
 }
 

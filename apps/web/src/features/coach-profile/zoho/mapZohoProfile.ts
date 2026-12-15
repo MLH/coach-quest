@@ -177,6 +177,7 @@ export function seedAppState(zoho: ZohoCoachProfile): CoachAppState {
     trainingProgress: null,
     workshopTrained: null,
     coachOnCallTrained: null,
+    availability: [],
     experience: seedExperience(zoho),
     stamina: seedStamina(zoho),
     achievements: deriveAchievements(zoho),
@@ -184,14 +185,21 @@ export function seedAppState(zoho: ZohoCoachProfile): CoachAppState {
   };
 }
 
+export interface CoachCartoonPaths {
+  cartoon?: string;
+  reference?: string;
+}
+
 export interface MapZohoProfileInput {
   staff: ZohoStaffRow;
   assignments: ZohoAssignmentRow[];
   syncedAt: string;
   now?: Date;
+  /** Local copies of the Zoho file uploads, written by the sync into public/coach-art. */
+  cartoon?: CoachCartoonPaths;
 }
 
-export function mapZohoProfile({ staff, assignments, syncedAt, now }: MapZohoProfileInput): ZohoCoachProfile {
+export function mapZohoProfile({ staff, assignments, syncedAt, now, cartoon }: MapZohoProfileInput): ZohoCoachProfile {
   const staffingHistory = mapStaffingHistory(assignments);
   return {
     recordId: staff.ID,
@@ -218,6 +226,10 @@ export function mapZohoProfile({ staff, assignments, syncedAt, now }: MapZohoPro
       monthsSinceLastAssignment: num(staff.Months_Since_Last_Assignment),
     },
     staffingHistory,
+    art: {
+      cartoon: cartoon?.cartoon ?? null,
+      reference: cartoon?.reference ?? null,
+    },
     syncedAt,
   };
 }

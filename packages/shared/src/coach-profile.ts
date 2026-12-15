@@ -41,6 +41,31 @@ export interface StaffingRecord {
   partners: string[];
 }
 
+/** Cartoon art for the card, copied from the Zoho file fields by the sync. */
+export interface CoachArt {
+  cartoon: string | null;
+  reference: string | null;
+}
+
+export type AvailabilityDay = "fri" | "sat" | "sun" | "mon";
+
+/**
+ * How the weekend ends for a coaCh: either they must be home by a local time, or
+ * they are flexible. Kept per weekend because it changes with flights.
+ */
+export type HomeBy =
+  | { mode: "flexible" }
+  | { mode: "time"; time: string; timeZone: string };
+
+export interface AvailabilitySubmission {
+  /** The Friday of that weekend, ISO date. */
+  weekendStart: string;
+  days: AvailabilityDay[];
+  homeBy: HomeBy;
+  note: string;
+  submittedAt: string;
+}
+
 export interface ZohoCoachProfile {
   /** Zoho Staff record ID, also the Coach Quest profile id. */
   recordId: string;
@@ -69,6 +94,7 @@ export interface ZohoCoachProfile {
     monthsSinceLastAssignment: number | null;
   };
   staffingHistory: StaffingRecord[];
+  art: CoachArt;
   syncedAt: string;
 }
 
@@ -91,6 +117,8 @@ export interface CoachAppState {
   trainingProgress: number | null; // 0-100
   workshopTrained: boolean | null;
   coachOnCallTrained: boolean | null;
+  /* Availability the coaCh submits each month */
+  availability: AvailabilitySubmission[];
   /* Gamification */
   experience: number;
   stamina: number;
@@ -115,5 +143,5 @@ export interface CoachProfileSnapshot {
  * or is derived, so it cannot be edited by construction rather than by convention.
  */
 export type CoachProfileEdits = Partial<
-  Pick<CoachAppState, "skills" | "eventPreferences" | "hasDriversLicense">
+  Pick<CoachAppState, "skills" | "eventPreferences" | "hasDriversLicense" | "availability">
 >;

@@ -12,6 +12,7 @@ import { Meter } from "./Meter";
 import { TeamCard } from "./TeamCard";
 import { abbreviateEvent, formatDate, formatDateRange, initials, shortLeague } from "../../../lib/format";
 import { skillLabel } from "../../../lib/skills";
+import { daysSummary } from "../../../lib/weekends";
 
 const TEAM_CARDS = 6;
 
@@ -41,6 +42,12 @@ export function TrainerCard({ profile }: { profile: CoachProfile }) {
   const earned = app.achievements.filter((badge) => badge.earnedAt);
   const town = [zoho.location.city, zoho.location.region].filter(Boolean).join(", ");
   const calendlyUrl = zoho.calendlySlug ? `https://calendly.com/${zoho.calendlySlug}` : "";
+  const artPath = zoho.art.cartoon ?? zoho.art.reference;
+  const artUrl = artPath ? `${import.meta.env.BASE_URL}${artPath.replace(/^\//, "")}` : "";
+  const today = new Date().toISOString().slice(0, 10);
+  const nextOpen = app.availability
+    .filter((entry) => entry.weekendStart >= today && entry.days.length > 0)
+    .sort((a, b) => a.weekendStart.localeCompare(b.weekendStart))[0];
 
   return (
     <section className={`trainer${klass === "Senior" ? " trainer--senior" : ""}`} aria-label="coaCh profile">
@@ -54,9 +61,13 @@ export function TrainerCard({ profile }: { profile: CoachProfile }) {
         <div>
           <div className="avatar-panel">
             <div>
-              <p className="avatar-panel__initials" aria-hidden>
-                {initials(zoho.displayName)}
-              </p>
+              {artUrl ? (
+                <img className="avatar-panel__photo" src={artUrl} alt={`${zoho.displayName} cartoon`} />
+              ) : (
+                <p className="avatar-panel__initials" aria-hidden>
+                  {initials(zoho.displayName)}
+                </p>
+              )}
               <p className="avatar-panel__class">Lv {wealth}</p>
             </div>
           </div>
@@ -125,6 +136,11 @@ export function TrainerCard({ profile }: { profile: CoachProfile }) {
             <Row label="FIRST EVENT" value={zoho.firstEvent} muted={!zoho.firstEvent} />
             <Row label="FAVORITE" value={favoriteEventType(history, app.eventPreferences)} muted={!history.length} />
             <Row label="EVENTS" value={`${zoho.metrics.assignments} staffed`} />
+            <Row
+              label="NEXT OPEN"
+              value={nextOpen ? `${daysSummary(nextOpen.days)} · ${formatDate(nextOpen.weekendStart)}` : ""}
+              muted={!nextOpen}
+            />
             <Row label="DRIVER’S LICENCE" value={yesNo(app.hasDriversLicense)} muted={app.hasDriversLicense === null} />
             <div className="info-row">
               <span className="info-row__label">SKILLS</span>

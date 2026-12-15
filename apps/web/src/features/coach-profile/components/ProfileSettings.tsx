@@ -117,7 +117,7 @@ export function ProfileSettings({ profile, leagueOptions, onSave }: ProfileSetti
           </button>
           <button
             type="button"
-            className="btn btn--primary"
+            className="btn btn--secondary"
             disabled={!dirty}
             onClick={() => {
               onSave(profile.id, draft);

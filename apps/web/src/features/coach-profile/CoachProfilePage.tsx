@@ -3,6 +3,7 @@ import type { CoachProfile, CoachProfileEdits } from "@coach-quest/shared";
 import { CoachDirectory } from "./components/CoachDirectory";
 import { TrainerCard } from "./components/TrainerCard";
 import { ProfileSettings } from "./components/ProfileSettings";
+import { AvailabilityCard } from "./components/AvailabilityCard";
 
 interface CoachProfilePageProps {
   coaches: CoachProfile[];
@@ -44,6 +45,7 @@ export function CoachProfilePage({ coaches, source, generatedAt, onUpdateCoach }
       />
       <main className="main">
         <TrainerCard profile={coach} />
+        <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
         <ProfileSettings profile={coach} leagueOptions={leagueOptions} onSave={onUpdateCoach} />
       </main>
     </div>
