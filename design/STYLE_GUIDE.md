@@ -25,20 +25,22 @@ Observed traits to reproduce:
 - **Paths**: cream/yellow winding roads (`--mlh-yellow` tinted toward `--mlh-white`) connect nodes within a continent; **dotted white lines** connect continents across sea (flights/travel routes).
 - **Nodes = levels**: a **signpost** (pole, pennant, shaded foot) marks each milestone on a route — grey pending, yellow next, green done. The event a coaCh is travelling to is a *building* (see Sprite language), and the coaCh is the aircraft sprite. Node states: `locked` (grey), `available` (yellow), `assigned` (blue), `in-progress` (orange), `cleared` (green + star).
 - Render on a fixed internal grid (the map uses a 1000 × 500 viewBox) and scale up in whole steps so pixel edges stay crisp.
+- **The ground is pixel art too.** Coastlines, biomes, foliage and peaks are drawn at map coordinates and then rasterized to a common grid of `PIXEL` (3) screen pixels per cell, with nearest-neighbour sampling and `image-rendering: pixelated`. Nothing on the map — land or sprite — is smoother than anything else, at any zoom: the raster is rebuilt per region so a ground pixel is always the same size as a sprite cell.
 - The travelling coaCh is an **aircraft sprite** standing at their home, moving node by node along the flight line as milestones complete. It is drawn from above with its nose along +x, so `rotate(heading)` points it along the route, and it rides a few pixels off the flight line so it never sits on the home pin or a milestone.
+- **Equipment takes a different road.** The event pack — the box of kit an event needs — ships from the MLH store straight to the venue, drawn as its own quieter arc on the other side of the route with a parcel sprite on it, at a position set by its status (not started → packing → shipped → in transit → delivered). It is never one of the coaCh's milestones.
 - Clicking/focusing a node opens a **level card** (event name, dates, city, travel tips, checklist).
 - Map is SVG so nodes are focusable DOM elements (keyboard navigable, ARIA labels). Project `lat`/`lng` onto an equirectangular layout; keep the land art as a background layer separate from interactive nodes, sprites and labels.
 
 ### Sprite language: buildings, aircraft and milestones
 
-Three sprite families carry the map's story, and they are **pixel art on the same grid as the terrain**, never smooth vector drawings — a smooth roof next to mottled ground reads as clip art pasted on a map. Each sprite is a character grid in `apps/web/src/features/coach-profile/lib/sprites.ts` (`VENUE_SPRITE`, `AIRLINER_SPRITE`, `SIGNPOST_SPRITE`), drawn as flat rects with `shape-rendering: crispEdges`.
+Four sprite families carry the map's story, and they are **pixel art on the same grid as the terrain**, never smooth vector drawings — a smooth roof next to mottled ground reads as clip art pasted on a map. Each sprite is a character grid in `apps/web/src/features/coach-profile/lib/sprites.ts` (`VENUE_SPRITE`, `AIRLINER_SPRITE`, `SIGNPOST_SPRITE`, `PARCEL_SPRITE`), drawn as flat rects with `shape-rendering: crispEdges`.
 
 - **Rows of cells, one tone each.** Every cell is a whole pixel of the sprite; a 1-cell step in the grid is a visible 1-pixel step on screen. No diagonals, no curves, no anti-aliasing.
 - **No black outlines.** Form comes from a tone one step darker than the face it edges, exactly as the terrain's mountains and canopy clumps are drawn. An outline in ink is what made the old sprites look pasted on.
 - **One palette, shared with the ground.** Roof `--map-sprite-roof`/`-dark` (the cliff family), walls `--map-sprite-cream`/`-dark`, glass and ground shadow `--map-sand`/`--map-rock-dark`, dark detail `--map-sprite-ink`, pole `--map-cliff-dark`. `--mlh-yellow` is the single accent and means "this is where you are going".
-- **Scale in whole steps** (`2.4 / zoom.scale` for the venue, `1.25` for the aircraft, `1.2` for a signpost), so cells stay square and the pixel size is the same class as the terrain's 2px speckles.
+- **One cell size for everything.** `PIXEL` (3) sets it: a sprite cell and a rasterized ground pixel are both 3 screen pixels, so the map has a single visible pixel size at any zoom. Sprites are counter-scaled by `1 / zoom.scale` to hold that size while the ground raster is rebuilt per region.
 
-**Event building (the destination).** A front-on venue on the ground, in the manner of a 16-bit RPG:
+**Event building (the destination).** The university hosting the event, front-on and wide, in the manner of a 16-bit RPG gym:
 
 **Event building (the destination).** A front-on building on a terrain plinth, in the manner of a gym from a 16-bit RPG:
 

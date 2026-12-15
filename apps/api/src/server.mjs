@@ -156,6 +156,7 @@ function withEventLocation(assignments, eventsByName) {
       Event_Country: event.country ?? "",
       Event_Lat: typeof event.lat === "number" ? event.lat : null,
       Event_Lng: typeof event.lng === "number" ? event.lng : null,
+      Event_Pack_Status: str(event.packStatus) || "",
     };
   });
 }
