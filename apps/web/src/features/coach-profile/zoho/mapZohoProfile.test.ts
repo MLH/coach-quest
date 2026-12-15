@@ -109,6 +109,25 @@ describe("mapZohoProfile", () => {
     expect(app.skills).toEqual([]);
   });
 
+  it("carries the cartoon paths the sync downloaded", () => {
+    const withArt = buildProfile({
+      staff: mira,
+      assignments: assignmentsFor(mira.ID),
+      syncedAt: "2026-12-15T00:00:00.000Z",
+      cartoon: { cartoon: "coach-art/cartoon-synthetic-1001.svg", reference: "coach-art/reference-synthetic-1001.png" },
+    });
+    expect(withArt.zoho.art.cartoon).toBe("coach-art/cartoon-synthetic-1001.svg");
+    expect(withArt.zoho.art.reference).toBe("coach-art/reference-synthetic-1001.png");
+
+    const withoutArt = profileFor(aisha);
+    expect(withoutArt.zoho.art.cartoon).toBeNull();
+    expect(withoutArt.zoho.art.reference).toBeNull();
+  });
+
+  it("starts availability empty until the coaCh submits it", () => {
+    expect(profileFor(mira).app.availability).toEqual([]);
+  });
+
   it("keeps Zoho fields out of the editable half", () => {
     const editableKeys = Object.keys(profileFor(mira).app);
     for (const zohoOnly of ["age", "preferredAirport", "staffingHistory", "firstEvent", "calendlySlug", "league"]) {
@@ -158,5 +177,30 @@ describe("buildProfiles", () => {
 
     const untouched = profiles.find((profile) => profile.id === priya.ID)!;
     expect(untouched.app.skills).toEqual([]);
+  });
+
+  it("persists a submitted weekend through the editable half", () => {
+    const profiles = buildProfiles(snapshotOf(), {
+      [mira.ID]: {
+        availability: [
+          {
+            weekendStart: "2027-01-15",
+            days: ["fri", "sat", "sun"],
+            homeBy: { mode: "time", time: "17:30", timeZone: "America/Chicago" },
+            note: "",
+            submittedAt: "2026-12-15T00:00:00.000Z",
+          },
+        ],
+      },
+    });
+    const submitted = profiles.find((profile) => profile.id === mira.ID)!;
+    expect(submitted.app.availability).toHaveLength(1);
+    expect(submitted.app.availability[0].days).toEqual(["fri", "sat", "sun"]);
+    expect(submitted.app.availability[0].homeBy).toEqual({
+      mode: "time",
+      time: "17:30",
+      timeZone: "America/Chicago",
+    });
+    expect(submitted.zoho.staffingHistory.length).toBeGreaterThan(0);
   });
 });
