@@ -50,9 +50,21 @@ function artUrl(token: string, name: string | undefined): string | null {
  * there is no directory to leak and no other coaCh's data on the wire.
  */
 export async function loadSessionProfile(token: string): Promise<{ profile: CoachProfile; generatedAt: string }> {
-  const response = await fetch(`${API_BASE}/api/session?token=${encodeURIComponent(token)}`, { cache: "no-store" });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api/session?token=${encodeURIComponent(token)}`, { cache: "no-store" });
+  } catch {
+    throw new Error("The profile service is not reachable. Check your connection and try again.");
+  }
   if (response.status === 401) throw new AccessError("That link is not valid. Ask MLH for a new one.");
-  if (!response.ok) throw new Error(`The profile service answered ${response.status}.`);
+  if (response.status === 503) throw new Error("The profile service has no data yet. Ask MLH to sync it and try again.");
+  if (!response.ok) {
+    throw new Error(
+      response.status >= 500
+        ? "The profile service is not answering right now. Try again in a moment."
+        : `The profile service answered ${response.status}.`,
+    );
+  }
 
   const payload = (await response.json()) as SessionPayload;
   const profile = buildProfile({
