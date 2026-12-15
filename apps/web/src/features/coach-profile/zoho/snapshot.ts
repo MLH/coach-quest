@@ -1,4 +1,4 @@
-import type { ZohoAssignmentRow, ZohoAvailabilityRow, ZohoStaffRow } from "./mapZohoProfile";
+import type { ZohoAssignmentRow, ZohoStaffRow } from "./mapZohoProfile";
 
 /**
  * What `scripts/sync-zoho-profiles.mjs` writes and what the app reads. The
@@ -11,15 +11,7 @@ export interface ZohoSyncSnapshot {
   reports: {
     staff: string;
     assignments: string;
-    availability: string;
   };
-  /**
-   * Every field name the staff report exposed in this run. A checkbox missing
-   * from this list is unknown rather than unticked, so the UI never reports a
-   * completion the report cannot see.
-   */
-  staffFields: string[];
   staff: ZohoStaffRow[];
   assignments: ZohoAssignmentRow[];
-  availability: ZohoAvailabilityRow[];
 }

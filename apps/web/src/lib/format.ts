@@ -24,11 +24,6 @@ export function formatRelative(iso: string | null | undefined): string {
   return months === 1 ? "a month ago" : `${months} months ago`;
 }
 
-export function formatNumber(value: number | null | undefined, digits = 2): string {
-  if (value === null || value === undefined) return "—";
-  return Number.isInteger(value) ? String(value) : value.toFixed(digits);
-}
-
 export function initials(name: string): string {
   return name
     .split(/\s+/)
@@ -36,4 +31,24 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
+}
+
+/** "APAC" -> "APAC", "Major League Hacking" -> "MLH", "North America" -> "NA". */
+export function shortLeague(league: string): string {
+  const cleaned = league.replace(/[^A-Za-z ]/g, "").trim();
+  if (!cleaned) return "—";
+  if (cleaned.length <= 4) return cleaned.toUpperCase();
+  return cleaned
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 3);
+}
+
+/** "HackUMass XIII - f2026" -> "HACKUMASS ’26" for the tight past-event tiles. */
+export function abbreviateEvent(name: string): string {
+  const year = /(\d{4})/.exec(name)?.[1].slice(2) ?? "";
+  const base = name.split(/[\s-]/)[0].toUpperCase().slice(0, 9);
+  return year ? `${base} ’${year}` : base;
 }

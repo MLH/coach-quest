@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { CoachProfile } from "@coach-quest/shared";
-import { coachLevel } from "@coach-quest/shared";
+import { coachClass, coachLevel } from "@coach-quest/shared";
 import { formatRelative, initials } from "../../../lib/format";
 
 interface CoachDirectoryProps {
@@ -15,69 +15,64 @@ export function CoachDirectory({ coaches, selectedId, onSelect, source, generate
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return coaches;
+    const needle = query.trim().toLowerCase();
+    if (!needle) return coaches;
     return coaches.filter((coach) =>
-      [coach.zoho.displayName, coach.zoho.preferredName, coach.zoho.league, coach.zoho.travel.preferredAirport, coach.app.headline]
+      [coach.zoho.displayName, coach.zoho.preferredName, coach.zoho.league, coach.zoho.preferredAirport]
         .join(" ")
         .toLowerCase()
-        .includes(q),
+        .includes(needle),
     );
   }, [coaches, query]);
 
   return (
-    <aside className="flex h-full flex-col gap-3 rounded-card border border-line/70 bg-surface/80 p-4">
+    <aside className="rail">
       <div>
-        <p className="text-[11px] font-bold tracking-[0.18em] text-mlh-yellow uppercase">Coach Quest</p>
-        <p className="mt-0.5 text-xs text-ink-faint">
-          {coaches.length} coaCh profiles · {source === "zoho" ? `Zoho sync ${formatRelative(generatedAt)}` : "synthetic preview"}
+        <p className="rail__title">COACH QUEST</p>
+        <p className="rail__meta">
+          {coaches.length} coaChes ·{" "}
+          {source === "zoho" ? `synced ${formatRelative(generatedAt)}` : "synthetic preview"}
         </p>
       </div>
 
       <input
+        className="field"
+        type="search"
         aria-label="Search coaChes"
-        placeholder="Search name, league, airport"
+        placeholder="Search name or league"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="focus-ring w-full rounded-lg border border-line bg-mlh-navy/60 px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint"
       />
 
-      <ul className="thin-scroll -mx-1 flex-1 space-y-1 overflow-y-auto px-1">
+      <div className="rail__list">
         {filtered.map((coach) => {
-          const active = coach.id === selectedId;
+          const selected = coach.id === selectedId;
           return (
-            <li key={coach.id}>
-              <button
-                type="button"
-                onClick={() => onSelect(coach.id)}
-                aria-current={active ? "true" : undefined}
-                className={`focus-ring flex w-full items-center gap-2.5 rounded-xl border px-2 py-2 text-left transition ${
-                  active
-                    ? "border-mlh-yellow/60 bg-mlh-yellow/10"
-                    : "border-transparent hover:border-line hover:bg-surface-hover/40"
-                }`}
-              >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line/70 bg-mlh-navy/70 text-sm">
-                  {coach.app.avatarEmoji || initials(coach.zoho.displayName)}
+            <button
+              key={coach.id}
+              type="button"
+              className="coach-row"
+              aria-current={selected ? "true" : undefined}
+              onClick={() => onSelect(coach.id)}
+            >
+              <span className="coach-row__avatar" aria-hidden>
+                {initials(coach.zoho.displayName)}
+              </span>
+              <span className="coach-row__body">
+                <span className="coach-row__name">{coach.zoho.displayName}</span>
+                <span className="coach-row__meta">
+                  {coachClass(coach.zoho.metrics.assignments)} · Lv {coachLevel(coach.app.experience)} ·{" "}
+                  {coach.zoho.metrics.assignments} events
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{coach.zoho.displayName}</span>
-                  <span className="block truncate text-[11px] text-ink-faint">
-                    Lv {coachLevel(coach.app.experience)} · {coach.zoho.metrics.assignments} events
-                    {coach.zoho.active ? "" : " · inactive"}
-                  </span>
-                </span>
-              </button>
-            </li>
+              </span>
+            </button>
           );
         })}
-        {filtered.length === 0 ? <li className="px-2 py-6 text-center text-sm text-ink-faint">No coaCh matches that.</li> : null}
-      </ul>
+        {filtered.length === 0 ? <p className="rail__meta">No coaCh matches that.</p> : null}
+      </div>
 
       {source === "synthetic" ? (
-        <p className="rounded-lg border border-mlh-orange/40 bg-mlh-orange/10 px-2.5 py-2 text-[11px] leading-snug text-mlh-orange">
-          Showing synthetic coaChes. Run <code className="font-mono">npm run sync:zoho</code> to generate profiles from Zoho.
-        </p>
+        <p className="note">Synthetic coaChes. Run `npm run sync:zoho` to generate profiles from Zoho.</p>
       ) : null}
     </aside>
   );

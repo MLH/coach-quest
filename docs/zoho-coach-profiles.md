@@ -1,94 +1,87 @@
 # Zoho → coaCh profile
 
-Everything a coaCh profile shows comes from one of two owners. This document is the
-contract between them; `packages/shared/src/coach-profile.ts` enforces it in the type.
+The profile carries the **Coach Profile** variables from the programme doc — age,
+driver's licence, event preferences, location, home airport, skill set, Calendly link,
+stamina bar, experience meter — plus the staffed-event history Zoho already records.
+Nothing else: availability, onboarding checklists, contact details and programme
+metrics stay in Zoho for the allocation work rather than crowding the card.
+
+Two owners, visible in the type (`packages/shared/src/coach-profile.ts`):
 
 | Half | Owner | Where it lives | Who can change it |
 |---|---|---|---|
 | `profile.zoho` | Zoho Creator | Regenerated from the `hackathons` app on every sync | Nobody in Coach Quest — edit the Zoho record |
-| `profile.app` | Coach Quest | `localStorage` today, `apps/api` next | The coaCh (and admins) in the profile UI |
+| `profile.app` | Coach Quest | `localStorage` today, `apps/api` next | The coaCh, in the settings card |
 
-Splitting the profile into two objects means a field's owner is visible in the type.
-There is no per-field flag to drift, and a stale local copy can never shadow Zoho.
+`CoachProfileEdits` is `Pick<CoachAppState, "skills" | "eventPreferences" | "hasDriversLicense">`,
+so a Zoho-owned field cannot be written locally even by mistake.
 
 ## Source reports
 
-Workspace `mlhacks`, app `hackathons`. All reads are report reads, so nothing here
-needs Creator write scopes.
+Workspace `mlhacks`, app `hackathons`. Report reads only — no Creator write scopes.
 
 | Report | Row means | Feeds |
 |---|---|---|
-| `Staff_Report` (form `Staff`) | one MLHer | identity, contact, travel, education, training, milestones, metrics, onboarding checkboxes |
-| `All_Member_Event_Assignments` (form `Member_Event_Assignments`) | one assignment | staffing history, lead flags, travel due dates, sponsor categories |
-| `All_Availabilities` (form `Availability`) | one open weekend | availability windows |
+| `Staff_Report` (form `Staff`) | one MLHer | name, league, active, date of birth → age, town, airport, Calendly slug, first event, assignment counts |
+| `All_Member_Event_Assignments` | one assignment | staffing history: event, league, dates, lead flag, sponsor categories, attendees |
 
 `Staff.Type` is the filter: the same form also holds Event Staff, Streamers and other
 MLHers. Only `Type == "Coach"` records become profiles.
 
-## Field map (Zoho → profile)
-
-`zoho` half — read-only:
+## Field map
 
 | Zoho field | Profile field |
 |---|---|
 | `ID` | `recordId`, `CoachProfile.id` |
 | `Display_Name`, `First_Name`, `Last_Name`, `Preferred_Name` | `displayName`, `firstName`, `lastName`, `preferredName` |
-| `Type`, `Types`, `League`, `Pricing`, `Active` | `staffType`, `staffTypes`, `league`, `pricing`, `active` |
-| `Start_Date`, `End_Date` | `startDate`, `endDate` |
-| `Email`, `Phone`, `Address_City`, `Address_Region`, `Address_Country_Code` | `contact.*` |
-| `Travel_Starting_Location`, `Preferred_Airport`, `Country`, `Share_Rooms`, `Dietary_Restrictions`, `Passport_Issuing_Country`, `Passport_Expiration_Date` | `travel.*` |
-| `GitHub_Profile_URL`, `Twitter`, `Calendly_Slug`, `Pre_Event_Link`, `Staff_Editable_Permalink` | `links.*` |
-| `School`, `Major`, `Expected_Graduation_Date` | `education.*` |
-| `Gemini_Demo_Training_Status(_Updated_At)` | `training.*` |
-| `Debut_Hackathon`, `First_Solo`, `Paired_Hackathon`, `Cohort_Hackathon` | `milestones.*` |
-| `Months_in_Program`, `Number_of_Assignments`, `Activity_Ratio`, `Activity_Ratio_Last_Year`, `Date_of_Last_Assignment`, `Months_Since_Last_Assignment` | `metrics.*` |
-| 36 `DECISION_BOX` onboarding fields | `onboarding[]` |
-| `Availability` rows | `availability[]` |
-| `Member_Event_Assignments` rows (via `Staff` lookup) | `staffingHistory[]` |
+| `Type`, `League`, `Active` | `staffType`, `league`, `active` |
+| `Date_of_Birth` | `age` (computed at sync; `dd-MMM-yyyy` and ISO both parse) |
+| `Address_City`, `Address_Region`, `Address_Country_Code` | `location.*` |
+| `Preferred_Airport`, `Travel_Starting_Location` | `preferredAirport`, `startingLocation` |
+| `Calendly_Slug` | `calendlySlug` → the card's pre-event call button |
+| `Debut_Hackathon` | `firstEvent` |
+| `Number_of_Assignments`, `Date_of_Last_Assignment`, `Months_Since_Last_Assignment` | `metrics.*` |
+| assignment rows via the `Staff` lookup | `staffingHistory[]` |
 
-`app` half — editable in Coach Quest:
+Fields the doc lists that Zoho does not track start as `null` — driver's licence,
+training progress, workshop and on-call training. The card renders them as unset
+("Not set"), never as a fabricated `false` or `0`.
 
-| Field | Why it is not in Zoho |
-|---|---|
-| `pronouns`, `avatarEmoji`, `headline`, `bio` | trainer-card personality, gamification-owned |
-| `skills`, `eventPreferences` | inputs to the matching engine |
-| `experience`, `stamina`, `achievements` | gamification state |
+## Gamification is seeded, not synced
 
-Gamification is *seeded* from Zoho, never synced over: `seedExperience` derives XP from
-assignment count + leads + senior bonus, `seedStamina` drains per event in the last 90
-days, and `deriveAchievements` awards badges from staffing history (First Event, Senior
-coaCh, Globe Trotter, Hardware Hero, Pre-Call Pro, Veteran). Once a coaCh has a stored
-`app` state, a later sync keeps it — re-syncing does not reset earned XP.
+`seedExperience` = 150 XP per event + 100 per lead + 300 senior bonus;
+`seedStamina` drains 22 per event in the last 90 days; badges (First Event, Senior,
+Globe Trotter, Team Lead, Veteran) are derived from history. Once a coaCh has stored
+`app` state, later syncs keep it — re-syncing never resets earned XP.
 
 ## Generating profiles
 
 ```bash
-# Zoho OAuth self-client, or a short-lived token
 export ZOHO_CLIENT_ID=... ZOHO_CLIENT_SECRET=... ZOHO_REFRESH_TOKEN=...
 npm run sync:zoho          # writes apps/web/public/zoho-profiles.json (gitignored)
 npm run dev
 ```
 
-The sync writes the **raw report rows**, not our model, so the mapping stays in one
-place (`mapZohoProfile`) and the script never learns our types. `loadSnapshot()` prefers
-that file and falls back to the synthetic coaChes in `zoho/syntheticRows.ts`, which is
-why the UI is reviewable without real staff data. Real rows hold personal data and must
-never be committed: `apps/web/public/zoho-profiles.json` is in `.gitignore`.
+The sync writes the **raw report rows**, not our model, so mapping stays in one place
+(`mapZohoProfile`) and the script never learns our types. `loadSnapshot()` prefers that
+file and falls back to the synthetic coaChes in `zoho/syntheticRows.ts`, which is why the
+UI is reviewable without real staff data. Real rows hold personal data: the snapshot is
+gitignored and must never be committed.
 
-With no snapshot present the app shows a "synthetic preview" note in the directory.
+## Styling
+
+UI follows `design/STYLE_GUIDE.md`: tokens from `apps/web/src/styles/tokens.css`, pixel
+display font for headings and meter labels, body text at 14px, semantic colours (yellow
+XP, green stamina, purple badges, red CTA), 2–3px borders and the hard pixel shadow. No
+Tailwind — component classes live in `apps/web/src/styles/components.css`.
 
 ## Known limits
 
-- Creator returns only the columns in a report view, and the `Staff` report does not
-  expose all 36 onboarding checkboxes. The sync records which fields it saw
-  (`staffFields`) and the UI renders the rest as **unknown** (`done: null`), never as
-  unticked — so a profile cannot understate completion. Widen the report view in Zoho
-  to bring more checkboxes into the known count.
 - `Coach_Hiring_by_Month` is a summary/chart report; Creator's records API refuses to
-  page it (`code 2930`). Hiring trends need either its underlying form or an export.
-- Profiles are public to whoever can load the page today: there is no auth or
-  per-coaCh scoping until `apps/api` lands, which is why the snapshot is dev-only.
-- Edits live in `localStorage`; clearing site data or switching browsers loses them.
-  `apps/api` replaces `profileRepository`'s write path without changing the components.
-- `availability` is mapped but not yet editable: opening/blocking weekends stays in
-  Zoho's monthly form.
+  page it (`code 2930`). Hiring trends need its underlying form or a UI export.
+- No auth or per-coaCh scoping until `apps/api` exists, which is why the snapshot is
+  dev-only and edits live in `localStorage`.
+- The journey stepper waits for the allocation model: there is no allocation status to
+  show yet, and a static stepper would be decoration.
+- Availability is intentionally off this card. The monthly availability form is what
+  the allocation engine will read next.

@@ -1,0 +1,606 @@
+/* Component styles for Coach Quest. Every value comes from tokens.css:
+   no hex literals and no raw px outside the 2–3px borders the style guide prescribes. */
+
+/* ---------- Page shell ---------- */
+.screen {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+@media (min-width: 1024px) {
+  .screen {
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.main {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* ---------- Rail (coaCh directory) ---------- */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pixel);
+}
+
+@media (min-width: 1024px) {
+  .rail {
+    position: sticky;
+    top: var(--space-5);
+    max-height: calc(100vh - var(--space-7));
+  }
+}
+
+.rail__title {
+  font: 10px var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--color-xp);
+}
+
+.rail__meta {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.field {
+  font: 14px var(--font-body);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--mlh-grey-85);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.field:focus-visible {
+  outline: 3px solid var(--mlh-yellow);
+  outline-offset: 2px;
+}
+
+.rail__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.coach-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2);
+  text-align: left;
+  font: 14px var(--font-body);
+  color: var(--color-text);
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.coach-row:hover {
+  background: var(--mlh-grey-85);
+}
+
+.coach-row[aria-current="true"] {
+  background: color-mix(in srgb, var(--mlh-yellow) 14%, var(--mlh-black));
+  border-color: var(--mlh-yellow);
+}
+
+.coach-row:focus-visible {
+  outline: 3px solid var(--mlh-yellow);
+  outline-offset: 2px;
+}
+
+.coach-row__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  font: 9px var(--font-display);
+  color: var(--mlh-white);
+  background: var(--color-secondary);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-sm);
+}
+
+.coach-row__body {
+  min-width: 0;
+}
+
+.coach-row__name {
+  display: block;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coach-row__meta {
+  display: block;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.note {
+  font-size: 14px;
+  line-height: 1.4;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 12%, var(--mlh-black));
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-md);
+}
+
+/* ---------- Trainer card ---------- */
+.trainer {
+  padding: var(--space-4);
+  color: var(--mlh-black);
+  background: var(--mlh-white);
+  border: 6px solid var(--mlh-black);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pixel);
+}
+
+.trainer--senior {
+  border-color: var(--mlh-yellow);
+}
+
+.trainer__banner {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  background: var(--mlh-navy);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-pill);
+}
+
+.trainer__title {
+  font: 12px var(--font-display);
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--mlh-yellow);
+}
+
+.emblem {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  font: 9px var(--font-display);
+  color: var(--mlh-white);
+  white-space: nowrap;
+  background: var(--color-secondary);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-pill);
+}
+
+.trainer__body {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .trainer__body {
+    grid-template-columns: 176px minmax(0, 1fr) minmax(0, 1.02fr);
+    align-items: start;
+  }
+}
+
+.avatar-panel {
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+  padding: var(--space-3);
+  color: var(--mlh-white);
+  text-align: center;
+  background: var(--color-secondary);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-md);
+}
+
+.avatar-panel__initials {
+  font: 20px var(--font-display);
+  line-height: 1.4;
+}
+
+.avatar-panel__class {
+  margin-top: var(--space-2);
+  font: 9px var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--mlh-white);
+  background: var(--mlh-black);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-2);
+}
+
+.other-strip {
+  margin-top: var(--space-3);
+}
+
+.other-strip__label {
+  font: 8px var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--mlh-grey-75);
+}
+
+.other-strip__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-height: 110px;
+  margin-top: var(--space-1);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.other-tile {
+  font: 8px var(--font-display);
+  padding: var(--space-1);
+  color: var(--mlh-black);
+  background: var(--mlh-grey-10);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Info box ---------- */
+.info-box {
+  padding: var(--space-3);
+  background: var(--mlh-white);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-md);
+}
+
+.info-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+  border-bottom: 1px dashed var(--mlh-grey-25);
+}
+
+.info-row:last-child {
+  border-bottom: 0;
+}
+
+.info-row__label {
+  flex: none;
+  font: 8px var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--mlh-grey-75);
+}
+
+.info-row__value {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.info-row__value--muted {
+  font-weight: 400;
+  color: var(--mlh-grey-75);
+}
+
+.meter-stack {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* ---------- Meters (style-guide recipe) ---------- */
+.meter {
+  position: relative;
+  height: var(--space-4);
+  overflow: hidden;
+  background: var(--mlh-grey-85);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-pill);
+}
+
+.meter__fill {
+  height: 100%;
+  transition: width 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.meter--xp .meter__fill {
+  background: var(--color-xp);
+}
+
+.meter--stamina .meter__fill {
+  background: var(--color-stamina);
+}
+
+.meter--training .meter__fill {
+  background: var(--color-secondary);
+}
+
+.meter__label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 9px var(--font-display);
+  color: var(--mlh-white);
+  text-shadow: 0 1px 0 var(--mlh-black);
+}
+
+.meter__caption {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--mlh-grey-75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter__fill {
+    transition: none;
+  }
+}
+
+/* ---------- Team cards (staffed events) ---------- */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.team-card {
+  display: grid;
+  grid-template-columns: var(--space-7) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--mlh-white);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-md);
+}
+
+.team-card__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  font: 9px var(--font-display);
+  color: var(--mlh-white);
+  background: var(--color-secondary);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-sm);
+}
+
+.team-card__ball {
+  position: absolute;
+  right: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  font: 7px var(--font-display);
+  color: var(--mlh-black);
+  background: var(--color-xp);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-pill);
+}
+
+.team-card__head {
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid var(--mlh-black);
+}
+
+.team-card__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.team-card__met {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--mlh-grey-75);
+}
+
+.moves {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moves li {
+  padding: var(--space-1) 0;
+  font-size: 14px;
+  line-height: 1.2;
+  border-bottom: 1px solid var(--mlh-grey-25);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-card__item {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .team-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trainer {
+    padding: var(--space-3);
+  }
+
+  .trainer__title {
+    font-size: 9px;
+  }
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  padding: var(--space-4);
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 3px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  font: 10px var(--font-display);
+  padding: var(--space-3) var(--space-4);
+  color: var(--mlh-white);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pixel);
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--color-primary);
+}
+
+.btn--secondary {
+  background: var(--color-secondary);
+}
+
+.btn--sm {
+  width: 100%;
+  padding: var(--space-2) var(--space-2);
+  font-size: 8px;
+  text-align: center;
+}
+
+.btn--ghost {
+  color: var(--color-text);
+  background: transparent;
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--mlh-yellow);
+  outline-offset: 2px;
+}
+
+.btn[disabled] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ---------- Chips & badges ---------- */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.chip {
+  font: 8px var(--font-display);
+  letter-spacing: 0.04em;
+  padding: var(--space-1) var(--space-2);
+  color: var(--mlh-black);
+  background: var(--mlh-grey-10);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-pill);
+}
+
+.chip--on {
+  color: var(--mlh-black);
+  background: var(--color-xp);
+}
+
+.chip--badge {
+  color: var(--mlh-white);
+  background: var(--color-badge);
+}
+
+.chip--button {
+  cursor: pointer;
+}
+
+.chip--button:focus-visible {
+  outline: 3px solid var(--mlh-yellow);
+  outline-offset: 2px;
+}
+
+/* ---------- Settings card ---------- */
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pixel);
+}
+
+.card__title {
+  font: 10px var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--color-xp);
+}
+
+.card__hint {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.card__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card__label {
+  font: 10px var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

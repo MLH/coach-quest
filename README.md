@@ -20,12 +20,16 @@ npm test           # mapping + matching tests
 npm run typecheck
 ```
 
+UI work follows [design/STYLE_GUIDE.md](design/STYLE_GUIDE.md): tokens from
+`apps/web/src/styles/tokens.css`, component classes in `apps/web/src/styles/components.css`.
+
 ## coaCh profiles
 
 Every coaCh profile is generated from Zoho: `Staff_Report` for the person,
-`All_Member_Event_Assignments` for staffing history, `All_Availabilities` for open
-weekends. See [docs/zoho-coach-profiles.md](docs/zoho-coach-profiles.md) for the field
-map and the editable/read-only split.
+`All_Member_Event_Assignments` for the staffed-event history. The card shows the Coach
+Profile variables from the programme doc — age, driver's licence, event preferences,
+location, home airport, skill set, Calendly link, stamina bar and experience meter —
+plus that history. See [docs/zoho-coach-profiles.md](docs/zoho-coach-profiles.md).
 
 ```bash
 export ZOHO_CLIENT_ID=... ZOHO_CLIENT_SECRET=... ZOHO_REFRESH_TOKEN=...
@@ -33,13 +37,12 @@ npm run sync:zoho  # writes apps/web/public/zoho-profiles.json (gitignored, real
 npm run dev
 ```
 
-Without a snapshot the app loads synthetic coaChes so the profile UI is reviewable
-without live staff data.
+Without a snapshot the app loads synthetic coaChes so the profile is reviewable without
+live staff data.
 
-Editing is split by owner: the trainer card (bio, headline, pronouns, avatar), skills,
-league preferences and gamification state are Coach Quest's and editable in the UI;
-identity, contact, travel, onboarding, availability and event staffing history are
-Zoho's and read-only, because Zoho is the system of record for them.
+Ownership is in the type: `profile.zoho` is a read-only mirror (identity, airport,
+Calendly, first event, staffing history), `profile.app` is Coach Quest's and editable in
+the settings card (skill set, event preferences, driver's licence).
 
 ## Workflow
 

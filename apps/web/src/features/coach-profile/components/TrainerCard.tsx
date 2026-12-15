@@ -1,162 +1,178 @@
-import type { CoachProfile, CoachProfileEdits } from "@coach-quest/shared";
-import { coachLevel, levelProgress, staminaBand } from "@coach-quest/shared";
+import type { CoachProfile } from "@coach-quest/shared";
+import {
+  LEVEL_STEP,
+  STAMINA_COPY,
+  coachClass,
+  coachLevel,
+  favoriteEventType,
+  levelProgress,
+  staminaBand,
+} from "@coach-quest/shared";
 import { Meter } from "./Meter";
-import { SourceChip } from "./ProfilePanel";
-import { initials } from "../../../lib/format";
+import { TeamCard } from "./TeamCard";
+import { abbreviateEvent, formatDate, formatDateRange, initials, shortLeague } from "../../../lib/format";
+import { skillLabel } from "../../../lib/skills";
 
-const STAMINA_COPY: Record<string, string> = {
-  fresh: "Fresh — ready for a heavy month",
-  steady: "Steady — one more event is comfortable",
-  worn: "Worn — pair with rest weekends",
-  spent: "Spent — needs a break before staffing",
-};
+const TEAM_CARDS = 6;
 
-interface TrainerCardProps {
-  profile: CoachProfile;
-  editing: boolean;
-  draft: CoachProfileEdits;
-  onDraftChange: (patch: CoachProfileEdits) => void;
-  onToggleEdit: () => void;
-  onSave: () => void;
-  onCancel: () => void;
-  dirty: boolean;
+function Row({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
+  return (
+    <div className="info-row">
+      <span className="info-row__label">{label}</span>
+      <span className={`info-row__value${muted ? " info-row__value--muted" : ""}`}>{value || "—"}</span>
+    </div>
+  );
 }
 
-export function TrainerCard({ profile, editing, draft, onDraftChange, onToggleEdit, onSave, onCancel, dirty }: TrainerCardProps) {
+function yesNo(value: boolean | null): string {
+  if (value === null) return "Not set";
+  return value ? "Yes" : "No";
+}
+
+export function TrainerCard({ profile }: { profile: CoachProfile }) {
   const { zoho, app } = profile;
+  const wealth = coachLevel(app.experience);
   const progress = levelProgress(app.experience);
+  const klass = coachClass(zoho.metrics.assignments);
   const band = staminaBand(app.stamina);
-  const earned = app.achievements.filter((a) => a.earnedAt).length;
-  const avatar = draft.avatarEmoji ?? app.avatarEmoji;
-  const pronouns = draft.pronouns ?? app.pronouns;
-  const headline = draft.headline ?? app.headline;
-  const location = [zoho.contact.addressCity, zoho.contact.addressRegion].filter(Boolean).join(", ");
+  const history = zoho.staffingHistory;
+  const featured = history.slice(0, TEAM_CARDS);
+  const past = history.slice(TEAM_CARDS);
+  const earned = app.achievements.filter((badge) => badge.earnedAt);
+  const town = [zoho.location.city, zoho.location.region].filter(Boolean).join(", ");
+  const calendlyUrl = zoho.calendlySlug ? `https://calendly.com/${zoho.calendlySlug}` : "";
 
   return (
-    <section className="overflow-hidden rounded-card border border-line/80 bg-gradient-to-br from-surface-raised via-surface-raised/90 to-mlh-navy/70 p-6 shadow-[0_24px_60px_-32px_rgba(0,0,0,0.85)]">
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="relative">
-          <div className="grid h-24 w-24 place-items-center rounded-3xl border border-mlh-yellow/40 bg-mlh-navy/80 text-5xl">
-            {editing ? (
-              <input
-                aria-label="Avatar emoji"
-                value={avatar}
-                maxLength={4}
-                onChange={(event) => onDraftChange({ avatarEmoji: event.target.value })}
-                className="focus-ring w-16 rounded-lg bg-transparent text-center text-4xl outline-none"
-              />
-            ) : (
-              <span aria-hidden>{avatar || initials(zoho.displayName)}</span>
-            )}
-          </div>
-          <span className="absolute -right-3 -bottom-3 rounded-full border border-mlh-yellow/60 bg-mlh-navy px-2.5 py-1 text-xs font-bold text-mlh-yellow">
-            Lv {coachLevel(app.experience)}
-          </span>
-        </div>
+    <section className={`trainer${klass === "Senior" ? " trainer--senior" : ""}`} aria-label="coaCh profile">
+      <header className="trainer__banner">
+        <span className="emblem">{shortLeague(zoho.league)}</span>
+        <h1 className="trainer__title">COACH PROFILE</h1>
+        <span className="emblem">{zoho.active ? klass : "Inactive"}</span>
+      </header>
 
-        <div className="min-w-[240px] flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-ink">{zoho.displayName}</h1>
-            <SourceChip owner="zoho" />
-            {zoho.preferredName && zoho.preferredName !== zoho.firstName ? (
-              <span className="text-sm text-ink-muted">goes by {zoho.preferredName}</span>
-            ) : null}
-            {zoho.active ? (
-              <span className="rounded-full border border-mlh-green/50 bg-mlh-green/15 px-2 py-0.5 text-[11px] font-semibold text-mlh-green">
-                Active coaCh
-              </span>
-            ) : (
-              <span className="rounded-full border border-mlh-grey-50/50 bg-mlh-grey-50/15 px-2 py-0.5 text-[11px] font-semibold text-mlh-grey-25">
-                Inactive
-              </span>
-            )}
-          </div>
-
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
-            {editing ? (
-              <input
-                aria-label="Pronouns"
-                placeholder="Pronouns"
-                value={pronouns}
-                onChange={(event) => onDraftChange({ pronouns: event.target.value })}
-                className="focus-ring w-32 rounded-lg border border-line bg-mlh-navy/60 px-2 py-1 text-sm text-ink outline-none placeholder:text-ink-faint"
-              />
-            ) : pronouns ? (
-              <span>{pronouns}</span>
-            ) : null}
-            <span>{zoho.league || "No league"}</span>
-            <span aria-hidden>·</span>
-            <span>{location || "No location on file"}</span>
-            <span aria-hidden>·</span>
-            <span className="font-semibold text-ink">{zoho.travel.preferredAirport || "—"}</span>
-          </div>
-
-          {editing ? (
-            <input
-              aria-label="Headline"
-              placeholder="One line about what you coach"
-              value={headline}
-              onChange={(event) => onDraftChange({ headline: event.target.value })}
-              className="focus-ring mt-3 w-full rounded-lg border border-line bg-mlh-navy/60 px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint"
-            />
-          ) : (
-            <p className="mt-2 max-w-xl text-sm text-ink-muted">
-              {headline || "No headline yet — add one to show on your trainer card."}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col items-end gap-2">
-          {editing ? (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="focus-ring rounded-full border border-line px-3.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={onSave}
-                disabled={!dirty}
-                className="focus-ring rounded-full bg-mlh-yellow px-4 py-1.5 text-xs font-bold text-mlh-navy disabled:opacity-40"
-              >
-                Save profile
-              </button>
+      <div className="trainer__body">
+        <div>
+          <div className="avatar-panel">
+            <div>
+              <p className="avatar-panel__initials" aria-hidden>
+                {initials(zoho.displayName)}
+              </p>
+              <p className="avatar-panel__class">Lv {wealth}</p>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onToggleEdit}
-              className="focus-ring rounded-full bg-mlh-red px-4 py-1.5 text-xs font-bold text-white hover:brightness-110"
-            >
-              Edit profile
-            </button>
-          )}
-          <p className="text-[11px] text-ink-faint">
-            {zoho.metrics.assignments} events · {earned} badges
-          </p>
-        </div>
-      </div>
+          </div>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
-        <Meter
-          tone="stamina"
-          label="Stamina"
-          value={app.stamina}
-          max={100}
-          valueLabel={`${Math.round(app.stamina)} / 100`}
-          caption={STAMINA_COPY[band]}
-        />
-        <Meter
-          tone="experience"
-          label="Experience"
-          value={progress.intoLevel}
-          max={progress.neededForNext}
-          valueLabel={`${app.experience} XP`}
-          caption={`${progress.neededForNext - progress.intoLevel} XP to level ${progress.level + 1}`}
-        />
+          <div className="meter-stack">
+            <Meter
+              kind="xp"
+              value={progress.intoLevel}
+              max={LEVEL_STEP}
+              valueLabel={`XP ${progress.intoLevel}/${LEVEL_STEP}`}
+              caption={`Level ${wealth} · ${progress.neededForNext - progress.intoLevel} XP to level up`}
+            />
+            <Meter
+              kind="stamina"
+              value={app.stamina}
+              valueLabel={`STAMINA ${Math.round(app.stamina)}/100`}
+              caption={STAMINA_COPY[band]}
+            />
+            <Meter
+              kind="training"
+              value={app.trainingProgress ?? 0}
+              valueLabel={app.trainingProgress === null ? "TRAINING —" : `TRAINING ${app.trainingProgress}%`}
+              caption={app.trainingProgress === null ? "Training progress is not recorded yet" : "Training progress"}
+            />
+          </div>
+
+          {calendlyUrl ? (
+            <p className="toolbar" style={{ marginTop: "var(--space-3)" }}>
+              <a
+                className="btn btn--secondary btn--sm"
+                href={calendlyUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Book pre-event call"
+              >
+                Pre-event call
+              </a>
+            </p>
+          ) : null}
+
+          {past.length > 0 ? (
+            <div className="other-strip">
+              <p className="other-strip__label">OTHER</p>
+              <div className="other-strip__list">
+                {past.map((record) => (
+                  <span
+                    key={record.assignmentId}
+                    className="other-tile"
+                    title={`${record.eventName} · ${formatDateRange(record.startDate, record.endDate)}`}
+                  >
+                    {abbreviateEvent(record.eventName)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div>
+          <div className="info-box">
+            <Row label="NAME" value={zoho.displayName} />
+            <Row label="AGE" value={zoho.age === null ? "—" : String(zoho.age)} muted={zoho.age === null} />
+            <Row label="TOWN" value={town} muted={!town} />
+            <Row label="AIRPORT" value={zoho.preferredAirport} muted={!zoho.preferredAirport} />
+            <Row label="CLASS" value={klass} />
+            <Row label="FIRST EVENT" value={zoho.firstEvent} muted={!zoho.firstEvent} />
+            <Row label="FAVORITE" value={favoriteEventType(history, app.eventPreferences)} muted={!history.length} />
+            <Row label="EVENTS" value={`${zoho.metrics.assignments} staffed`} />
+            <Row label="DRIVER’S LICENCE" value={yesNo(app.hasDriversLicense)} muted={app.hasDriversLicense === null} />
+            <div className="info-row">
+              <span className="info-row__label">SKILLS</span>
+              <span className="info-row__value">
+                {app.skills.length === 0 ? (
+                  <span className="info-row__value--muted">Not set</span>
+                ) : (
+                  <span className="chip-row">
+                    {app.skills.map((skill) => (
+                      <span key={skill} className="chip">
+                        {skillLabel(skill)}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
+            </div>
+            <div className="info-row">
+              <span className="info-row__label">BADGES</span>
+              <span className="info-row__value">
+                {earned.length === 0 ? (
+                  <span className="info-row__value--muted">None yet</span>
+                ) : (
+                  <span className="chip-row">
+                    {earned.map((badge) => (
+                      <span key={badge.key} className="chip chip--badge">
+                        {badge.label}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        <div>
+          {featured.length === 0 ? (
+            <div className="empty">No events staffed yet — the first one fills this card.</div>
+          ) : (
+            <div className="team-grid">
+              {featured.map((record, index) => (
+                <TeamCard key={record.assignmentId} record={record} level={history.length - index} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

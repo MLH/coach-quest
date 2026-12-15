@@ -1,7 +1,7 @@
-import type { CoachProfile } from "./coach-profile";
+import type { CoachClass, StaffingRecord } from "./coach-profile";
 
 /** XP needed to have reached `level` (level 1 starts at 0 XP). */
-const LEVEL_STEP = 500;
+export const LEVEL_STEP = 500;
 
 export function coachLevel(experience: number): number {
   return Math.max(1, Math.floor(experience / LEVEL_STEP) + 1);
@@ -17,12 +17,16 @@ export interface LevelProgress {
 export function levelProgress(experience: number): LevelProgress {
   const level = coachLevel(experience);
   const intoLevel = experience - (level - 1) * LEVEL_STEP;
-  return {
-    level,
-    intoLevel,
-    neededForNext: LEVEL_STEP,
-    ratio: Math.min(1, intoLevel / LEVEL_STEP),
-  };
+  return { level, intoLevel, neededForNext: LEVEL_STEP, ratio: Math.min(1, intoLevel / LEVEL_STEP) };
+}
+
+export const SENIOR_EVENT_COUNT = 10;
+
+/** CLASS row on the trainer card. */
+export function coachClass(eventsCompleted: number): CoachClass {
+  if (eventsCompleted >= SENIOR_EVENT_COUNT) return "Senior";
+  if (eventsCompleted >= 1) return "Coach";
+  return "Rookie";
 }
 
 export type StaminaBand = "fresh" | "steady" | "worn" | "spent";
@@ -34,24 +38,20 @@ export function staminaBand(stamina: number): StaminaBand {
   return "spent";
 }
 
-export const SENIOR_EVENT_COUNT = 10;
+export const STAMINA_COPY: Record<StaminaBand, string> = {
+  fresh: "Fresh — ready for a heavy month",
+  steady: "Steady — one more event is comfortable",
+  worn: "Worn — pair with rest weekends",
+  spent: "Spent — needs a break before staffing",
+};
 
-export function isSenior(profile: CoachProfile): boolean {
-  return profile.zoho.metrics.assignments >= SENIOR_EVENT_COUNT;
-}
-
-/** Weekly availability as a compact label, e.g. "Fri–Sun" or "Sat–Sun". */
-export function availabilityLabel(status: string): string {
-  switch (status) {
-    case "full":
-      return "Fri–Sun";
-    case "saturday-sunday":
-      return "Sat–Sun";
-    case "if-needed":
-      return "If needed";
-    case "unavailable":
-      return "Unavailable";
-    default:
-      return status;
+/** "Favorite event type" on the card: the league they staff most, else a preference. */
+export function favoriteEventType(history: StaffingRecord[], preferences: string[]): string {
+  const counts = new Map<string, number>();
+  for (const record of history) {
+    if (!record.league) continue;
+    counts.set(record.league, (counts.get(record.league) ?? 0) + 1);
   }
+  const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return best?.[0] ?? preferences[0] ?? "";
 }

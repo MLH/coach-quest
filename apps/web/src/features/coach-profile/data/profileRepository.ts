@@ -1,5 +1,5 @@
 import type { CoachAppState, CoachProfile, CoachProfileEdits, CoachProfileSnapshot } from "@coach-quest/shared";
-import { buildProfile, type ZohoAssignmentRow, type ZohoAvailabilityRow, type ZohoStaffRow } from "../zoho/mapZohoProfile";
+import { buildProfile, type ZohoAssignmentRow, type ZohoStaffRow } from "../zoho/mapZohoProfile";
 import { buildSyntheticZohoData } from "../zoho/syntheticRows";
 import type { ZohoSyncSnapshot } from "../zoho/snapshot";
 
@@ -23,8 +23,8 @@ function writeEdits(edits: EditsByCoach): void {
 
 /**
  * Local edits persist in the browser until `apps/api` owns them. Only the
- * `app` half is stored, so a Zoho-owned field can never be shadowed by a stale
- * local copy.
+ * coach-owned fields are stored, so a Zoho-owned field can never be shadowed by
+ * a stale local copy.
  */
 export function saveCoachEdits(coachId: string, patch: CoachProfileEdits): CoachProfileEdits {
   const edits = readEdits();
@@ -34,36 +34,27 @@ export function saveCoachEdits(coachId: string, patch: CoachProfileEdits): Coach
   return merged;
 }
 
-export function readCoachEdits(coachId: string): CoachProfileEdits {
-  return readEdits()[coachId] ?? {};
-}
-
 function groupBy<T>(rows: T[], key: (row: T) => string | undefined): Map<string, T[]> {
   const out = new Map<string, T[]>();
   for (const row of rows) {
-    const k = key(row);
-    if (!k) continue;
-    const list = out.get(k);
+    const id = key(row);
+    if (!id) continue;
+    const list = out.get(id);
     if (list) list.push(row);
-    else out.set(k, [row]);
+    else out.set(id, [row]);
   }
   return out;
 }
 
 export function buildProfiles(snapshot: ZohoSyncSnapshot, edits: EditsByCoach): CoachProfile[] {
-  const assignmentsByStaff = groupBy<ZohoAssignmentRow>(snapshot.assignments, (a) => a.Staff?.ID);
-  const availabilityByStaff = groupBy<ZohoAvailabilityRow>(snapshot.availability, (a) => a.Staff?.ID);
-  // A sync records what the report returned; a synthetic run reports every field.
-  const reportedFields = snapshot.staffFields ? new Set(snapshot.staffFields) : undefined;
+  const assignmentsByStaff = groupBy<ZohoAssignmentRow>(snapshot.assignments, (row) => row.Staff?.ID);
 
   return snapshot.staff
     .map((staff) => {
       const profile = buildProfile({
         staff,
         assignments: assignmentsByStaff.get(staff.ID) ?? [],
-        availability: availabilityByStaff.get(staff.ID) ?? [],
         syncedAt: snapshot.generatedAt,
-        reportedFields,
       });
       const localEdits = edits[profile.id];
       if (!localEdits) return profile;
@@ -78,12 +69,10 @@ export function buildProfiles(snapshot: ZohoSyncSnapshot, edits: EditsByCoach): 
 }
 
 function syntheticSnapshot(): ZohoSyncSnapshot {
-  const data = buildSyntheticZohoData();
   return {
     generatedAt: new Date().toISOString(),
-    reports: { staff: "synthetic", assignments: "synthetic", availability: "synthetic" },
-    staffFields: [...new Set(data.staff.flatMap((row) => Object.keys(row)))],
-    ...data,
+    reports: { staff: "synthetic", assignments: "synthetic" },
+    ...buildSyntheticZohoData(),
   };
 }
 
@@ -105,7 +94,7 @@ export async function loadSnapshot(): Promise<CoachProfileSnapshot> {
       }
     }
   } catch {
-    // Fall through to synthetic data; a missing snapshot is the normal case.
+    // A missing snapshot is the normal case; fall through to synthetic coaChes.
   }
   return {
     generatedAt: new Date().toISOString(),
@@ -114,4 +103,4 @@ export async function loadSnapshot(): Promise<CoachProfileSnapshot> {
   };
 }
 
-export type { ZohoAssignmentRow, ZohoAvailabilityRow, ZohoStaffRow };
+export type { ZohoAssignmentRow, ZohoStaffRow };
