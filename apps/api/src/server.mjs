@@ -20,6 +20,11 @@
  *   POST /api/allocation/availability                 a coaCh's own submissions
  *   POST /api/allocation/approve                      approve one event
  *   POST /api/allocation/reopen                       move an approved event back to proposed
+ *   POST /api/allocation/approve-all                  approve every event with no open issues
+ *   POST /api/allocation/override                     put a chosen coaCh in a slot
+ *   POST /api/allocation/tie                          pick one of the two tie options
+ *   GET  /api/allocation/candidates?month&eventId&slot  who else could take a slot
+ *   GET  /api/allocation/notices?month&coachId         one coaCh's assignment notes
  *
  * Data files, written by `npm run sync:zoho` (both gitignored):
  *   data/coach-profiles.json   the Zoho report rows the sync downloaded
@@ -45,6 +50,14 @@ import {
   withAudit,
 } from "./allocation/store.mjs";
 import { buildCoaches } from "./allocation/coaches.mjs";
+import {
+  approveAllClean,
+  assignmentNotice,
+  boardContext,
+  eligiblePeople,
+  overrideSlot,
+  pickTie,
+} from "./allocation/actions.mjs";
 import {
   applyEventOverrides,
   firstMondayOf,
@@ -268,6 +281,65 @@ async function handleAllocation(url, request, response, access, snapshot) {
     return;
   }
 
+  if (request.method === "GET" && action === "candidates") {
+    if (access.role !== ADMIN) {
+      send(response, 403, { error: "not_admin" });
+      return;
+    }
+    const month = monthFrom(url.searchParams.get("month"), response);
+    if (!month) return;
+    const board = await readBoard(month);
+    if (!board) {
+      send(response, 404, { error: "no_board" });
+      return;
+    }
+    const inputs = (await readInputs(month)) ?? emptyInputs();
+    const { ctx, infoById } = boardContext({ board, staff: snapshot.staff ?? [], assignments: snapshot.assignments ?? [], inputs });
+    const eventId = url.searchParams.get("eventId") ?? "";
+    const info = infoById.get(eventId);
+    if (!info) {
+      send(response, 404, { error: "unknown_event" });
+      return;
+    }
+    const index = Number(url.searchParams.get("slot") ?? "0");
+    const proposal = board.proposals.find((item) => item.eventId === eventId);
+    const current = proposal?.slots?.[index]?.coachId ?? null;
+    const ranked = proposal?.slots?.[index]?.alternatives ?? [];
+    send(response, 200, {
+      eventId,
+      ranked: ranked.map((candidate) => ({
+        coachId: candidate.coachId,
+        name: board.coachNames?.[candidate.coachId] ?? candidate.coachId,
+        total: candidate.scores.total,
+        explanation: candidate.explanation,
+      })),
+      eligible: eligiblePeople({
+        ctx,
+        info,
+        board,
+        exclude: (proposal?.slots ?? []).map((slot) => slot.coachId).filter(Boolean),
+      }),
+    });
+    return;
+  }
+
+  if (request.method === "GET" && action === "notices") {
+    const month = monthFrom(url.searchParams.get("month"), response);
+    if (!month) return;
+    const coachId = access.role === ADMIN ? (url.searchParams.get("coachId") ?? "") : access.recordId;
+    if (!coachId) {
+      send(response, 400, { error: "coach_required" });
+      return;
+    }
+    const board = await readBoard(month);
+    if (!board) {
+      send(response, 404, { error: "no_board" });
+      return;
+    }
+    send(response, 200, { coachId, notices: assignmentNotice({ board, coachId }) });
+    return;
+  }
+
   if (request.method !== "POST") {
     send(response, 404, { error: "not_found" });
     return;
@@ -369,6 +441,62 @@ async function handleAllocation(url, request, response, access, snapshot) {
     );
     await saveBoard(month, board);
     send(response, 200, board);
+    return;
+  }
+
+  if (action === "approve-all") {
+    const board = await readBoard(month);
+    if (!board) {
+      send(response, 404, { error: "no_board" });
+      return;
+    }
+    const { board: next, approved, skipped } = approveAllClean({
+      board,
+      actor: access.recordId,
+      reason: String(body.reason ?? ""),
+    });
+    await saveBoard(month, next);
+    send(response, 200, { board: next, approved, skipped });
+    return;
+  }
+
+  if (action === "override" || action === "tie") {
+    const board = await readBoard(month);
+    if (!board) {
+      send(response, 404, { error: "no_board" });
+      return;
+    }
+    const inputs = (await readInputs(month)) ?? emptyInputs();
+    try {
+      let next;
+      let extra = {};
+      if (action === "tie") {
+        next = pickTie({
+          board,
+          actor: access.recordId,
+          tieIndex: Number(body.tieIndex),
+          option: Number(body.option),
+          reason: String(body.reason ?? ""),
+        }).board;
+      } else {
+        const context = boardContext({ board, staff: snapshot.staff ?? [], assignments: snapshot.assignments ?? [], inputs });
+        const result = overrideSlot({
+          board,
+          ctx: context.ctx,
+          actor: access.recordId,
+          eventId: String(body.eventId ?? ""),
+          slotIndex: Number(body.slotIndex),
+          coachId: body.coachId == null || body.coachId === "" ? null : String(body.coachId),
+          reason: String(body.reason ?? ""),
+        });
+        next = result.board;
+        extra = { broke: result.broke };
+      }
+      await saveBoard(month, next);
+      send(response, 200, { board: next, ...extra });
+    } catch (error) {
+      send(response, error.status ?? 400, { error: error.message });
+    }
     return;
   }
 
