@@ -181,6 +181,9 @@ describe("solver", () => {
     const noHomeBy = person({ id: "n" });
     const r2 = await run([noHomeBy], [event({ id: "y" })], { n: [{ weekendStart: FRI.jan15, days: ["fri", "sat", "sun"] }] });
     expect(flagsOf(r2, "y")).toContain("deadline_missing_assumed_flexible");
+    const r3 = await run([noHomeBy], [event({ id: "z" })], { n: [{ weekendStart: FRI.jan15, days: ["fri", "sat", "sun"], homeBy: null }] });
+    expect(staffOf(r3, "z")).toEqual(["n"]);
+    expect(flagsOf(r3, "z")).toContain("deadline_missing_assumed_flexible");
   });
 
   it("a ticked Monday moves the home-by deadline to Monday (1.11)", async () => {

@@ -19,7 +19,8 @@ export type HomeByInput = { mode: "flexible" } | { mode: "time"; time: string; t
 export interface AvailabilityInput {
   weekendStart: string; // Friday, ISO date
   days: AvailabilityDayInput[];
-  homeBy?: HomeByInput;
+  /** null/absent = not answered yet: treated as flexible and flagged (1.9). */
+  homeBy?: HomeByInput | null;
 }
 
 export interface AllocationRunInput {

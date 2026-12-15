@@ -60,6 +60,7 @@ export function person(spec: PersonSpec = {}): AllocationCoach {
         workshopTrained: spec.workshop === undefined ? true : spec.workshop,
         coachOnCallTrained: null,
         availability: [],
+        customSkills: [],
         photo: null,
         experience: spec.xp ?? 1000,
         stamina: spec.stamina ?? 80,
