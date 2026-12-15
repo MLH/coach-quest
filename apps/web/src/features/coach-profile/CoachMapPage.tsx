@@ -1,5 +1,7 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CoachDirectoryEntry, CoachProfile } from "@coach-quest/shared";
+import { ALLOCATION_STAGES, JOURNEY_CHECKLIST } from "@coach-quest/shared";
+import { readJourneyProgress, setJourneyProgress } from "./data/journeyProgress";
 import { WorldMap, type MapPin } from "./components/WorldMap";
 import { CoachDirectory } from "./components/CoachDirectory";
 import { RailNav, type CoachView } from "./components/RailNav";
@@ -75,6 +77,41 @@ export function CoachMapPage({
     return coach.zoho.staffingHistory[0] ?? null;
   }, [coach]);
 
+  const home = pointFor(coach.zoho.location.country, coach.zoho.location.region);
+  // The event's own coordinates when the allocation import has them; otherwise the
+  // country/state the hotel sits in.
+  const destination = next
+    ? (next.eventCoordinates ??
+      pointFor(next.eventLocation.country, next.eventLocation.region))
+    : null;
+  const journeyKey = next ? `${coach.id}:${next.eventId}:${next.startDate}` : "";
+
+  const [doneTasks, setDoneTasks] = useState<string[]>(() => (journeyKey ? readJourneyProgress(journeyKey) : []));
+
+  useEffect(() => {
+    setDoneTasks(journeyKey ? readJourneyProgress(journeyKey) : []);
+  }, [journeyKey]);
+
+  const milestoneList = JOURNEY_CHECKLIST.map((task) => ({ ...task, done: doneTasks.includes(task.key) }));
+
+  const toggleTask = (key: string) => {
+    const nextDone = doneTasks.includes(key) ? doneTasks.filter((entry) => entry !== key) : [...doneTasks, key];
+    setDoneTasks(nextDone);
+    if (journeyKey) setJourneyProgress(journeyKey, nextDone);
+  };
+
+  const journey =
+    home && destination && next
+      ? {
+          from: { lat: home.lat, lon: home.lon },
+          to: { lat: destination.lat, lon: destination.lon },
+          milestones: milestoneList,
+          destination: next.eventName,
+        }
+      : null;
+
+  const stage = ALLOCATION_STAGES[0];
+
   return (
     <div className="screen">
       {directory ? (
@@ -96,7 +133,12 @@ export function CoachMapPage({
         </aside>
       )}
       <main className="main">
-        <WorldMap pins={pins} selectedId={coach.id} onSelect={directory ? onSelectCoach : undefined} />
+        <WorldMap
+          pins={pins}
+          journey={journey}
+          selectedId={coach.id}
+          onSelect={directory ? onSelectCoach : undefined}
+        />
 
         <section className="card" aria-label="Next journey">
           <div>
@@ -109,13 +151,47 @@ export function CoachMapPage({
             <div className="info-row">
               <span className="info-row__label">{next.eventName}</span>
               <span className="info-row__value">
-                {formatDateRange(next.startDate, next.endDate)} · from{" "}
-                {[coach.zoho.location.city, coach.zoho.location.region].filter(Boolean).join(", ") || "an unrecorded town"}
+                {formatDateRange(next.startDate, next.endDate)} ·{" "}
+                {[next.eventLocation.city, next.eventLocation.region].filter(Boolean).join(", ") || "location not recorded"}{" "}
+                · from {[coach.zoho.location.city, coach.zoho.location.region].filter(Boolean).join(", ") || "an unrecorded town"}
               </span>
             </div>
           ) : (
             <p className="card__note">No event on the books yet, so there is nowhere to travel to.</p>
           )}
+
+          {next ? (
+            <div>
+              <p className="card__label">
+                MILESTONES · {doneTasks.length}/{milestoneList.length} DONE · STAGE: {stage.label.toUpperCase()}
+              </p>
+              <ol className="quest">
+                {milestoneList.map((task, index) => (
+                  <li
+                    key={task.key}
+                    className={`quest__step${task.done ? " quest__step--done" : ""}${
+                      !task.done && milestoneList.findIndex((entry) => !entry.done) === index ? " quest__step--next" : ""
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      className="quest__tick"
+                      aria-pressed={task.done}
+                      aria-label={`${task.label}${task.done ? ", done" : ""}`}
+                      onClick={() => toggleTask(task.key)}
+                    >
+                      {task.done ? "★" : index + 1}
+                    </button>
+                    <span className="quest__label">{task.label}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="card__note">
+                Tick a milestone and the coaCh&apos;s sprite moves along the flight line. Progress is kept in this browser
+                until Core records an allocation&apos;s checklist, which is where it belongs.
+              </p>
+            </div>
+          ) : null}
         </section>
       </main>
     </div>

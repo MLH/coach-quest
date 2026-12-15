@@ -40,6 +40,13 @@ export interface StaffingRecord {
   lead: boolean;
   /** Sponsor/prize categories staffed at that event. */
   partners: string[];
+  /**
+   * Where the event is, taken from the hotel Zoho booked for that assignment:
+   * the closest thing to an event location the reports carry today.
+   */
+  eventLocation: { city: string; region: string; country: string };
+  /** Real latitude/longitude from the allocation import, when it has them. */
+  eventCoordinates: { lat: number; lon: number } | null;
 }
 
 /** Cartoon art for the card, copied from the Zoho file fields by the sync. */

@@ -692,11 +692,10 @@
 .map__canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 5 / 3;
+  aspect-ratio: 2 / 1;
   background: var(--map-ocean);
   border: 3px solid var(--mlh-black);
   border-radius: var(--radius-md);
-  image-rendering: pixelated;
 }
 
 .map__zoom {
@@ -704,10 +703,38 @@
   transition: transform 420ms ease;
 }
 
-.map__pin circle {
+.map__pin circle,
+.map__pin rect {
   fill: var(--map-pin);
   stroke: var(--mlh-black);
   stroke-width: 1.2;
+}
+
+/* An event on the route is a level, so it takes the guide's node states. */
+.map__pin--event rect {
+  fill: var(--node-available);
+  transform: rotate(45deg);
+}
+
+.map__pin--locked rect {
+  fill: var(--node-locked);
+}
+
+.map__pin--assigned rect {
+  fill: var(--node-assigned);
+}
+
+.map__pin--in-progress rect {
+  fill: var(--node-in-progress);
+}
+
+.map__pin--cleared rect {
+  fill: var(--node-cleared);
+}
+
+.map__route {
+  stroke: var(--mlh-white);
+  opacity: 0.75;
 }
 
 .map__pin--mine circle {
@@ -740,4 +767,111 @@
 .rail__nav {
   display: flex;
   gap: var(--space-1);
+}
+
+/* The quest log on the map page: the same steps the route will draw. */
+.quest {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: quest;
+}
+
+.quest__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: 14px;
+  color: var(--color-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.quest__step--next {
+  color: var(--color-text);
+  border-color: var(--mlh-yellow);
+}
+
+.quest__step--done {
+  color: var(--color-stamina);
+}
+
+.quest__mark {
+  min-width: 20px;
+  font: 10px var(--font-display);
+}
+
+.quest__label {
+  flex: 1;
+}
+
+.quest__kind {
+  font-size: 12px;
+  color: var(--mlh-grey-50);
+}
+
+/* The journey: a dashed flight line, the task nodes along it, and the sprite. */
+.map__journey-line {
+  stroke: var(--mlh-white);
+  opacity: 0.85;
+}
+
+.map__milestone {
+  fill: var(--mlh-grey-50);
+  stroke: var(--mlh-black);
+}
+
+.map__milestone--next {
+  fill: var(--mlh-yellow);
+  stroke: var(--mlh-black);
+}
+
+.map__milestone--done {
+  fill: var(--mlh-green);
+  stroke: var(--mlh-white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__traveller {
+    transition: none;
+  }
+}
+
+.quest__tick {
+  min-width: 22px;
+  padding: 0;
+  font: 10px var(--font-display);
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.quest__tick:focus-visible {
+  outline: 2px solid var(--mlh-yellow);
+  outline-offset: 2px;
+}
+
+/* A parked plane sits still; an airborne one bobs a pixel. */
+.map__plane-bob {
+  animation: map-bob 800ms steps(2, end) infinite;
+}
+
+@keyframes map-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__plane-bob {
+    animation: none;
+  }
 }

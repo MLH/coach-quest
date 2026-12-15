@@ -6,10 +6,10 @@
  * resolution (400 × 240) so the continents read as 16-bit tiles, as the reference
  * art does. Everything here works in those map units, not CSS pixels.
  */
-export const MAP_WIDTH = 400;
-export const MAP_HEIGHT = 240;
+export const MAP_WIDTH = 1000;
+export const MAP_HEIGHT = 500;
 
-/** One map unit per 0.9° of longitude, 0.75° of latitude. */
+/** Equirectangular, so a unit is the same number of degrees either way. */
 export function project(lat: number, lon: number): { x: number; y: number } {
   return {
     x: ((lon + 180) / 360) * MAP_WIDTH,
@@ -41,8 +41,35 @@ export const REGIONS: RegionBounds[] = [
  * Where a region pin belongs: which zoomed region a country sits in. Anything
  * unlisted falls back to the world view rather than being guessed at.
  */
+/** Zoho holds country names as often as ISO codes, so accept both. */
+const COUNTRY_ALIASES: Record<string, string> = {
+  "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US", USA: "US", "U.S.": "US", "U.S.A.": "US",
+  CANADA: "CA", MEXICO: "MX", MÉXICO: "MX",
+  "UNITED KINGDOM": "GB", UK: "GB", "GREAT BRITAIN": "GB", ENGLAND: "GB", SCOTLAND: "GB", WALES: "GB",
+  "NORTHERN IRELAND": "GB", IRELAND: "IE", GERMANY: "DE", DEUTSCHLAND: "DE", FRANCE: "FR", SPAIN: "ES",
+  ESPAÑA: "ES", ITALY: "IT", ITALIA: "IT", NETHERLANDS: "NL", "THE NETHERLANDS": "NL", BELGIUM: "BE",
+  PORTUGAL: "PT", SWITZERLAND: "CH", AUSTRIA: "AT", SWEDEN: "SE", NORWAY: "NO", DENMARK: "DK",
+  FINLAND: "FI", POLAND: "PL", CZECHIA: "CZ", "CZECH REPUBLIC": "CZ", ROMANIA: "RO", GREECE: "GR",
+  TURKEY: "TR", TÜRKIYE: "TR", UKRAINE: "UA", INDIA: "IN", PAKISTAN: "PK", BANGLADESH: "BD",
+  "SRI LANKA": "LK", NEPAL: "NP", CHINA: "CN", "HONG KONG": "HK", TAIWAN: "TW", JAPAN: "JP",
+  "SOUTH KOREA": "KR", "KOREA, REPUBLIC OF": "KR", SINGAPORE: "SG", MALAYSIA: "MY", INDONESIA: "ID",
+  PHILIPPINES: "PH", THAILAND: "TH", VIETNAM: "VN", "VIET NAM": "VN", CAMBODIA: "KH", MYANMAR: "MM",
+  MONGOLIA: "MN", AUSTRALIA: "AU", "NEW ZEALAND": "NZ", FIJI: "FJ", "PAPUA NEW GUINEA": "PG",
+  "UNITED ARAB EMIRATES": "AE", UAE: "AE", ISRAEL: "IL", "SAUDI ARABIA": "SA", QATAR: "QA",
+  KUWAIT: "KW", BAHRAIN: "BH", OMAN: "OM", JORDAN: "JO", LEBANON: "LB", EGYPT: "EG",
+  "SOUTH AFRICA": "ZA", NIGERIA: "NG", KENYA: "KE", GHANA: "GH",
+};
+
+/** Fold a country name or code onto the ISO-3166 alpha-2 key the tables use. */
+export function normalizeCountry(country: string): string {
+  const raw = country.trim();
+  const upper = raw.toUpperCase();
+  if (COUNTRY_POINTS[upper]) return upper;
+  return COUNTRY_ALIASES[upper] ?? upper;
+}
+
 export function regionForCountry(countryCode: string): RegionKey {
-  const code = countryCode.trim().toUpperCase();
+  const code = normalizeCountry(countryCode);
   if (NORTH_AMERICA.has(code)) return "north-america";
   if (EUROPE.has(code)) return "europe";
   if (APAC.has(code)) return "apac";
@@ -97,38 +124,10 @@ export const SUBDIVISION_POINTS: Record<string, [number, number]> = {
 
 /** The pin for a coaCh, falling back from their state/province to their country. */
 export function pointFor(countryCode: string, subdivision: string): { lat: number; lon: number } | null {
-  const code = countryCode.trim().toUpperCase();
+  const code = normalizeCountry(countryCode);
   const sub = subdivision.trim().toUpperCase();
   const detailed = SUBDIVISION_POINTS[sub];
   if (detailed && (code === "US" || code === "CA")) return { lat: detailed[0], lon: detailed[1] };
   const country = COUNTRY_POINTS[code];
   return country ? { lat: country[0], lon: country[1] } : null;
 }
-
-/**
- * Land as coarse latitude/longitude boxes, rasterised into tiles by the map.
- * It is deliberately approximate: the art direction is a 16-bit overworld, not
- * an atlas. Each box is [north, south, west, east].
- */
-export const LAND_BOXES: [number, number, number, number][] = [
-  // North America
-  [71, 58, -168, -141], [70, 49, -140, -60], [78, 68, -120, -70], [49, 32, -125, -95], [49, 25, -95, -67],
-  [32, 15, -117, -87], [18, 8, -92, -77], [83, 60, -55, -20],
-  // South America
-  [12, -5, -80, -35], [-5, -25, -75, -35], [-25, -55, -75, -53],
-  // Europe
-  [44, 36, -10, 3], [55, 43, -5, 20], [59, 50, -10, 2], [71, 55, 5, 30], [57, 44, 20, 40], [46, 36, 12, 28],
-  // Africa
-  [37, 5, -17, 32], [8, -12, 8, 40], [-10, -35, 12, 40],
-  // Asia
-  [40, 12, 32, 60], [72, 50, 30, 180], [30, 8, 68, 90], [45, 20, 90, 122], [22, 0, 95, 120], [45, 30, 130, 146],
-  [5, -10, 95, 140], [19, 5, 120, 126],
-  // Oceania
-  [-11, -38, 113, 153], [-34, -47, 166, 178], [-2, -10, 132, 150],
-];
-
-/** Ice at both poles, drawn in the pale tone the style guide asks for. */
-export const ICE_BOXES: [number, number, number, number][] = [
-  [90, 78, -180, 180],
-  [-62, -90, -180, 180],
-];

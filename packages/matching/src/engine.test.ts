@@ -32,11 +32,14 @@ describe("hard filters", () => {
     expect(eligible(c, event({ kind: "2-day" }), [avail(FRI.jan15)]).eligible).toBe(true);
   });
 
-  it("driving requires a licence for Coaches only (3.1)", () => {
-    const ev = event({ drivingRequired: true });
-    expect(eligible(person({ license: false }), ev, [avail(FRI.jan15)]).eligible).toBe(false);
-    expect(eligible(person({ license: null }), ev, [avail(FRI.jan15)]).eligible).toBe(false);
-    expect(eligible(person({ type: "Event Staff", license: false }), ev, [avail(FRI.jan15)]).eligible).toBe(true);
+  it("driving never rules anyone out; it's a flag to confirm a driver (3.1, 3.2)", async () => {
+    const ev = event({ id: "drive", drivingRequired: true });
+    expect(eligible(person({ license: null }), ev, [avail(FRI.jan15)]).eligible).toBe(true);
+    const unknown = await run([person({ id: "u", license: null })], [ev], { u: [avail(FRI.jan15)] });
+    expect(staffOf(unknown, "drive")).toEqual(["u"]);
+    expect(flagsOf(unknown, "drive")).toContain("no_driver");
+    const licensed = await run([person({ id: "l", license: true })], [event({ id: "drive2", drivingRequired: true })], { l: [avail(FRI.jan15)] });
+    expect(flagsOf(licensed, "drive2")).not.toContain("no_driver");
   });
 
   it("training must be finished to staff; First Solo capped at 650 (2.1, 2.11)", () => {
@@ -334,5 +337,30 @@ describe("availability source", () => {
     ];
     const r = await runAllocation({ targetMonth: "2027-01", runDate: "2026-12-07", coaches: [c], events: [event({ id: "x" })] });
     expect(staffOf(r, "x")).toEqual(["c"]);
+  });
+});
+
+describe("commitments (assignments made outside this run)", () => {
+  it("block that weekend and count toward the monthly cap", async () => {
+    const c = person({ id: "c" });
+    const other = person({ id: "other", events: 1, stamina: 10, monthsSinceLast: 0 });
+    const sameWeekend = event({ id: "same", friday: FRI.jan15 });
+    const laterWeekend = event({ id: "later", friday: FRI.jan29 });
+    const availability = { c: [avail(FRI.jan15), avail(FRI.jan29)], other: [avail(FRI.jan15), avail(FRI.jan29)] };
+
+    const blocked = await runAllocation({
+      targetMonth: "2027-01", runDate: "2026-12-07", coaches: [c, other], events: [sameWeekend], availability,
+      commitments: [{ coachId: "c", eventId: "elsewhere", friday: FRI.jan15 }],
+    });
+    expect(staffOf(blocked, "same")).toEqual(["other"]);
+
+    const capped = await runAllocation({
+      targetMonth: "2027-01", runDate: "2026-12-07", coaches: [c, other], events: [laterWeekend], availability,
+      commitments: [
+        { coachId: "c", eventId: "a", friday: FRI.jan8 },
+        { coachId: "c", eventId: "b", friday: FRI.jan22 },
+      ],
+    });
+    expect(staffOf(capped, "later")).toEqual(["other"]);
   });
 });

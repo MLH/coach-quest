@@ -166,3 +166,34 @@ lean on:
 Known limit: a link is a bearer credential — anyone holding it sees that profile. When
 `apps/api` has a Zoho OAuth client, the same server can swap the token for "sign in with
 Zoho" and verify the person against their own Staff record, which is the real parity.
+
+## Map
+
+The map is its own page (`#map`), separate from the profile. Coastlines are real
+Natural Earth 1:110m land, projected equirectangularly onto the map's 1000 × 500 units
+and committed as path data in `apps/web/src/lib/worldLand.ts`; the plateau edge is the
+same path pushed down and darkened. Pins and routes are DOM elements over that art.
+
+`lib/geo.ts` holds the projection, the three region zooms (North America, Europe,
+APAC), the country → region table and country/subdivision centroids. A coaCh's pin
+comes from their Zoho country and state, falling back to the country and then to no
+pin — it never invents a position.
+
+### What the map is prepped for
+
+`components/WorldMap.tsx` already takes the shapes the workflow needs:
+
+- `MapPin.kind` — a `coach` pin (a circle) or an `event` pin (a diamond, i.e. a level).
+- `MapPin.state` — the guide's node states `locked | available | assigned | in-progress |
+  cleared`, so an event pin can show where the coaCh is in the allocation.
+- `MapRoute` — a leg from one coordinate to another, drawn dashed. The journey layer
+  fills this once events carry coordinates.
+- `packages/shared/src/journey.ts` — the allocation lifecycle
+  (`proposed → approved → travel_booked → call_booked → staffed → completed`) and the
+  nine per-allocation checklist items from `docs/project-plan.md`, as typed data.
+  `journeyCheckpoints()` turns them into the map page's checkpoint list; today it is
+  called with an empty "done" set because nothing records progress until Core does.
+
+The gap to close before the route draws itself: Zoho assignments carry an event
+identifier and dates but no coordinates, so event pins need a location source (the
+event record's latitude/longitude, or a lookup by event identifier).

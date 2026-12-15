@@ -32,7 +32,7 @@
  */
 import { createReadStream } from "node:fs";
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADMIN, accessForToken } from "./access.mjs";
@@ -73,6 +73,7 @@ const PORT = Number(process.env.API_PORT ?? 4000);
 const ORIGIN = process.env.WEB_ORIGIN ?? "";
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const artDir = join(dataDir, "art");
+const allocationDir = join(dataDir, "allocation");
 
 const CONTENT_TYPES = {
   png: "image/png",
@@ -117,15 +118,58 @@ function send(response, status, body) {
 
 const str = (value) => (typeof value === "string" ? value : "");
 
+/**
+ * The allocation import holds each member event's own city and country, which is
+ * a better destination than the hotel Zoho books — so the newest month is loaded
+ * and matched onto assignments by event name. Absent until `sync:allocation` has
+ * run, which is why every lookup falls back to the hotel.
+ */
+async function readAllocationEvents() {
+  try {
+    const months = (await readdir(allocationDir)).sort();
+    for (const month of months.reverse()) {
+      const raw = await readFile(join(allocationDir, month, "events.json"), "utf8");
+      const parsed = JSON.parse(raw);
+      const events = Array.isArray(parsed?.events) ? parsed.events : [];
+      const byName = new Map();
+      for (const event of events) {
+        if (event?.name) byName.set(String(event.name).toLowerCase(), event);
+        if (event?.id) byName.set(String(event.id), event);
+      }
+      return byName;
+    }
+  } catch {
+    // No import yet: the map falls back to the hotel the assignment carries.
+  }
+  return new Map();
+}
+
+/** Attach the event's own city and coordinates when the allocation import has them. */
+function withEventLocation(assignments, eventsByName) {
+  return assignments.map((row) => {
+    const identifier = row?.Events?.Identifier;
+    const event = (identifier && eventsByName.get(String(identifier).toLowerCase())) || eventsByName.get(String(row?.Events?.ID ?? ""));
+    if (!event) return row;
+    return {
+      ...row,
+      Event_City: event.city ?? "",
+      Event_Country: event.country ?? "",
+      Event_Lat: typeof event.lat === "number" ? event.lat : null,
+      Event_Lng: typeof event.lng === "number" ? event.lng : null,
+    };
+  });
+}
+
 /** One coaCh as the app maps it: their staff row, their assignments, their art. */
-function profilePayload(snapshot, recordId, role) {
+function profilePayload(snapshot, recordId, role, eventsByName = new Map()) {
   const staff = snapshot.staff.find((row) => row.ID === recordId);
   if (!staff) return null;
+  const mine = (snapshot.assignments ?? []).filter((row) => row.Staff?.ID === recordId);
   return {
     role,
     generatedAt: snapshot.generatedAt,
     staff,
-    assignments: (snapshot.assignments ?? []).filter((row) => row.Staff?.ID === recordId),
+    assignments: withEventLocation(mine, eventsByName),
     art: snapshot.cartoons?.[recordId] ?? null,
   };
 }
@@ -584,7 +628,7 @@ const server = createServer(async (request, response) => {
     }
 
     if (url.pathname === "/api/session") {
-      const payload = profilePayload(snapshot, access.recordId, access.role);
+      const payload = profilePayload(snapshot, access.recordId, access.role, await readAllocationEvents());
       if (!payload) {
         send(response, 401, { error: "invalid_token" });
         return;
@@ -603,7 +647,7 @@ const server = createServer(async (request, response) => {
         return;
       }
       const recordId = url.searchParams.get("id") ?? "";
-      const payload = profilePayload(snapshot, recordId, access.role);
+      const payload = profilePayload(snapshot, recordId, access.role, await readAllocationEvents());
       if (!payload) {
         send(response, 404, { error: "not_found" });
         return;
