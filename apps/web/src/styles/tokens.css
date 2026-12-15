@@ -51,6 +51,16 @@
   --map-pin: var(--mlh-yellow);
   --map-pin-mine: var(--mlh-white);
 
+  /* Sprite kit: the buildings, the aircraft and the milestones. They follow the
+     terrain's own rules — flat fills, an edge one step darker in the same hue
+     instead of a black outline, a soft shadow underneath — so a sprite sits in
+     the ground rather than on top of it as a sticker. */
+  --map-sprite-cream: #f7f0dd;
+  --map-sprite-cream-dark: #d6c5a2;
+  --map-sprite-roof: #d4653f;
+  --map-sprite-roof-dark: #a4462b;
+  --map-sprite-ink: #35414a;
+
   --node-locked: var(--mlh-grey-50);
   --node-available: var(--mlh-yellow);
   --node-assigned: var(--mlh-blue);

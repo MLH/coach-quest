@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { MAP_HEIGHT, MAP_WIDTH, REGIONS, project, type RegionKey } from "../../../lib/geo";
 import { ICE_PATH, LAND_PATH } from "../../../lib/worldLand";
 import { ICE_BOXES, MAP_DECOR, SAND_SHAPES } from "../../../lib/mapDecor";
+import { AIRLINER_SPRITE, SIGNPOST_SPRITE, VENUE_SPRITE, type Sprite } from "../lib/sprites";
 
 /** Ocean sparkles: a few white pixels so the sea is not a dead flat field. */
 const SPARKLES: [number, number][] = [
@@ -66,6 +67,17 @@ interface WorldMapProps {
  * under a darker edge, with the three staffing regions as zooms. Pins are real
  * DOM nodes so they can be focused and announced — the land is only a backdrop.
  */
+/** Pixel art, drawn a row of rects at a time with snapped edges. */
+function SpriteArt({ sprite }: { sprite: Sprite }) {
+  return (
+    <g shapeRendering="crispEdges" transform={`translate(${-sprite.width / 2} ${-sprite.height / 2})`}>
+      {sprite.runs.map((run) => (
+        <rect key={`${run.x}:${run.y}`} x={run.x} y={run.y} width={run.width} height={1} fill={run.fill} />
+      ))}
+    </g>
+  );
+}
+
 export function WorldMap({ pins, routes = [], journey = null, selectedId, onSelect }: WorldMapProps) {
   const [region, setRegion] = useState<RegionKey>("world");
 
@@ -108,7 +120,7 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
       nodes,
       traveller: pointAt(done / (steps + 1)),
       /** Which way the plane points: along the chord, nose toward the event. */
-      heading: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90,
+      heading: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI,
       done,
     };
   }, [journey]);
@@ -319,71 +331,37 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
               {line.nodes.map((node, index) => (
                 <g
                   key={node.key}
-                  transform={`translate(${node.at.x} ${node.at.y}) scale(${1.5 / zoom.scale})`}
+                  transform={`translate(${node.at.x} ${node.at.y}) scale(${1.2 / zoom.scale})`}
                   className={`map__milestone${node.done ? " map__milestone--done" : ""}${
                     !node.done && index === line.done ? " map__milestone--next" : ""
                   }`}
                 >
                   <title>{`${index + 1}. ${node.label}${node.done ? " (done)" : ""}`}</title>
-                  {/* A signpost rather than a dot: pole, pennant and a shaded foot. */}
-                  <ellipse cx="0" cy="5.2" rx="3.4" ry="1.2" className="map__milestone-foot" />
-                  <rect x="-0.5" y="-3" width="1" height="8" className="map__milestone-pole" />
-                  <polygon points="0.5,-3 6,-1.6 0.5,-0.2" className="map__milestone-flag" />
+                  <SpriteArt sprite={SIGNPOST_SPRITE} />
                 </g>
               ))}
-              {/* The destination: a schoolhouse at the event, so the arc has a landmark. */}
+              {/* The destination: the venue, on the ground and drawn the way the
+                  terrain is — flat fills, edges one step darker in the same hue,
+                  a soft shadow underneath, no black outline. */}
               <g
                 className="map__school"
-                transform={`translate(${line.to.x} ${line.to.y}) scale(${3.2 / zoom.scale})`}
+                transform={`translate(${line.to.x} ${line.to.y}) scale(${2.4 / zoom.scale})`}
               >
                 <title>{journey.destination}</title>
-                <rect x="-7" y="-1" width="14" height="8" fill="var(--mlh-grey-10)" stroke="var(--mlh-black)" strokeWidth="0.8" />
-                <polygon points="-8,-1 0,-6 8,-1" fill="var(--mlh-red)" stroke="var(--mlh-black)" strokeWidth="0.8" />
-                <rect x="-1.6" y="2" width="3.2" height="5" fill="var(--mlh-navy)" stroke="var(--mlh-black)" strokeWidth="0.6" />
-                <rect x="-5.4" y="1" width="2.4" height="2.4" fill="var(--mlh-yellow)" stroke="var(--mlh-black)" strokeWidth="0.5" />
-                <rect x="3" y="1" width="2.4" height="2.4" fill="var(--mlh-yellow)" stroke="var(--mlh-black)" strokeWidth="0.5" />
-                <rect x="-0.4" y="-9" width="0.8" height="3.6" fill="var(--mlh-black)" />
-                <rect x="0.4" y="-9" width="3" height="2" fill="var(--mlh-green)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+                <SpriteArt sprite={VENUE_SPRITE} />
               </g>
 
-              {/* The coaCh themselves, scaled so they read the same at any zoom. */}
+              {/* The coaCh themselves, scaled so they read the same at any zoom. The
+                  aircraft is drawn from above with its nose along +x, so the
+                  rotation is the heading along the route and no clamp is needed. */}
               <g
                 className="map__traveller"
-                transform={`translate(${line.traveller.x} ${line.traveller.y}) scale(${0.62 / zoom.scale}) rotate(${line.heading})`}
+                transform={`translate(${line.traveller.x} ${line.traveller.y}) rotate(${line.heading}) translate(0 ${-26 / zoom.scale}) scale(${1.4 / zoom.scale})`}
                 style={{ transition: "transform 600ms ease" }}
               >
                 <title>{`${journey.destination}: ${line.done} of ${journey.milestones.length} tasks done`}</title>
-                <g className="map__plane" aria-hidden>
-                  {/* 32 x 16 side-on airliner, nose right: neutral hull so it reads over
-                      ocean and land, league livery on the cheatline and tail. */}
-                  <g className="map__plane-bob">
-                    <polygon points="12,-2 17,-1 17,1 12,2" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.5" />
-                    <rect x="-14" y="-2" width="27" height="4" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.5" />
-                    <rect x="-14" y="1" width="27" height="1" fill="var(--map-mountain)" />
-                    <rect x="10" y="-1.6" width="3.6" height="1.2" fill="var(--mlh-navy)" />
-                    <rect x="-13" y="0.2" width="24" height="0.8" fill="var(--mlh-blue)" />
-                    <rect x="-13" y="1.1" width="24" height="0.5" fill="var(--mlh-yellow)" />
-                    <polygon points="-14,-2 -8,-2 -8,-7 -12,-7" fill="var(--mlh-blue)" stroke="var(--mlh-black)" strokeWidth="0.5" />
-                    <rect x="-11" y="-6" width="1.6" height="1.6" fill="var(--mlh-white)" />
-                    <g fill="var(--mlh-navy)">
-                      <rect x="-10" y="-0.9" width="0.9" height="0.9" />
-                      <rect x="-7.5" y="-0.9" width="0.9" height="0.9" />
-                      <rect x="-5" y="-0.9" width="0.9" height="0.9" />
-                      <rect x="-2.5" y="-0.9" width="0.9" height="0.9" />
-                      <rect x="0" y="-0.9" width="0.9" height="0.9" />
-                      <rect x="2.5" y="-0.9" width="0.9" height="0.9" />
-                      <rect x="5" y="-0.9" width="0.9" height="0.9" />
-                      <rect x="7.5" y="-0.9" width="0.9" height="0.9" />
-                    </g>
-                    <rect x="-4" y="2" width="8" height="2" fill="var(--map-mountain)" stroke="var(--mlh-black)" strokeWidth="0.5" />
-                    <rect x="0" y="3.6" width="3" height="1.4" fill="var(--mlh-grey-50)" />
-                    {line.done === 0 ? (
-                      <g fill="var(--mlh-black)">
-                        <rect x="-8" y="2" width="1" height="2" />
-                        <rect x="6" y="2" width="1" height="2" />
-                      </g>
-                    ) : null}
-                  </g>
+                <g className="map__plane-bob" aria-hidden>
+                  <SpriteArt sprite={AIRLINER_SPRITE} />
                 </g>
               </g>
             </g>
