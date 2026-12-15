@@ -215,3 +215,52 @@ describe("buildProfiles", () => {
     expect(submitted.zoho.staffingHistory.length).toBeGreaterThan(0);
   });
 });
+
+describe("event location for the map", () => {
+  const withEvent = (overrides: Record<string, unknown>) => ({
+    ...assignmentsFor(mira.ID)[0],
+    ...overrides,
+  });
+
+  it("prefers the event's own city over the hotel's", () => {
+    const profile = buildProfile({
+      staff: mira,
+      assignments: [
+        withEvent({
+          Hotel_Address_City: "Tempe",
+          Hotel_Address_Country: "USA",
+          Event_City: "Phoenix",
+          Event_Country: "US",
+        }),
+      ],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(profile.zoho.staffingHistory[0].eventLocation.city).toBe("Phoenix");
+    expect(profile.zoho.staffingHistory[0].eventLocation.country).toBe("US");
+  });
+
+  it("falls back to the hotel when the import has no event", () => {
+    const profile = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Hotel_Address_City: "Tempe", Hotel_Address_Country: "USA" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(profile.zoho.staffingHistory[0].eventLocation.city).toBe("Tempe");
+  });
+
+  it("takes real coordinates but refuses the 0/0 stub", () => {
+    const real = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Event_Lat: "33.4242", Event_Lng: "-111.9281" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(real.zoho.staffingHistory[0].eventCoordinates).toEqual({ lat: 33.4242, lon: -111.9281 });
+
+    const stub = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Event_Lat: "0", Event_Lng: "0" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(stub.zoho.staffingHistory[0].eventCoordinates).toBeNull();
+  });
+});

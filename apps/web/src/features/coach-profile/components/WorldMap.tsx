@@ -322,15 +322,41 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
               {/* The coaCh themselves, scaled so they read the same at any zoom. */}
               <g
                 className="map__traveller"
-                transform={`translate(${line.traveller.x} ${line.traveller.y}) scale(${3.2 / zoom.scale}) rotate(${line.heading})`}
+                transform={`translate(${line.traveller.x} ${line.traveller.y}) scale(${0.62 / zoom.scale}) rotate(${line.heading})`}
                 style={{ transition: "transform 600ms ease" }}
               >
                 <title>{`${journey.destination}: ${line.done} of ${journey.milestones.length} tasks done`}</title>
-                <g className="map__plane">
-                  <rect x="-6" y="-1.4" width="12" height="2.8" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.7" />
-                  <rect x="-1" y="-4.6" width="2.4" height="9.2" fill="var(--mlh-yellow)" stroke="var(--mlh-black)" strokeWidth="0.7" />
-                  <rect x="-4.6" y="-3.2" width="1.8" height="6.4" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.7" />
-                  <rect x="5" y="-1.6" width="1.6" height="3.2" fill="var(--mlh-red)" stroke="var(--mlh-black)" strokeWidth="0.7" />
+                <g className="map__plane" aria-hidden>
+                  {/* 32 x 16 side-on airliner, nose right: neutral hull so it reads over
+                      ocean and land, league livery on the cheatline and tail. */}
+                  <g className="map__plane-bob">
+                    <polygon points="12,-2 17,-1 17,1 12,2" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+                    <rect x="-14" y="-2" width="27" height="4" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+                    <rect x="-14" y="1" width="27" height="1" fill="var(--map-mountain)" />
+                    <rect x="10" y="-1.6" width="3.6" height="1.2" fill="var(--mlh-navy)" />
+                    <rect x="-13" y="0.2" width="24" height="0.8" fill="var(--mlh-blue)" />
+                    <rect x="-13" y="1.1" width="24" height="0.5" fill="var(--mlh-yellow)" />
+                    <polygon points="-14,-2 -8,-2 -8,-7 -12,-7" fill="var(--mlh-blue)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+                    <rect x="-11" y="-6" width="1.6" height="1.6" fill="var(--mlh-white)" />
+                    <g fill="var(--mlh-navy)">
+                      <rect x="-10" y="-0.9" width="0.9" height="0.9" />
+                      <rect x="-7.5" y="-0.9" width="0.9" height="0.9" />
+                      <rect x="-5" y="-0.9" width="0.9" height="0.9" />
+                      <rect x="-2.5" y="-0.9" width="0.9" height="0.9" />
+                      <rect x="0" y="-0.9" width="0.9" height="0.9" />
+                      <rect x="2.5" y="-0.9" width="0.9" height="0.9" />
+                      <rect x="5" y="-0.9" width="0.9" height="0.9" />
+                      <rect x="7.5" y="-0.9" width="0.9" height="0.9" />
+                    </g>
+                    <rect x="-4" y="2" width="8" height="2" fill="var(--map-mountain)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+                    <rect x="0" y="3.6" width="3" height="1.4" fill="var(--mlh-grey-50)" />
+                    {line.done === 0 ? (
+                      <g fill="var(--mlh-black)">
+                        <rect x="-8" y="2" width="1" height="2" />
+                        <rect x="6" y="2" width="1" height="2" />
+                      </g>
+                    ) : null}
+                  </g>
                 </g>
               </g>
             </g>
