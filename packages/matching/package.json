@@ -7,8 +7,14 @@
   "types": "src/index.ts",
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=neutral --target=node20 --outfile=dist/index.js"
   },
-  "dependencies": { "@coach-quest/shared": "*" },
-  "devDependencies": { "vitest": "^2.1.0" }
+  "dependencies": {
+    "@coach-quest/shared": "*"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.0",
+    "esbuild": "^0.21.5"
+  }
 }
