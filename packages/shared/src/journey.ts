@@ -84,6 +84,34 @@ export const JOURNEY_CHECKLIST: JourneyTask[] = [
   },
 ];
 
+/** What Zoho already knows about one assignment, so the journey can start part-done. */
+export interface JourneySignals {
+  startDate: string;
+  endDate: string;
+  /** Zoho's `Travel_Confirmation` or `Travel_Details` says travel is arranged. */
+  travelBooked: boolean;
+  /** A pre-event call has been held. Nothing records it yet; Core will. */
+  callBooked?: boolean;
+}
+
+/**
+ * The stages an assignment has already passed, from what Zoho holds about it.
+ *
+ * A booked trip is not just "travel arranged": MLH only books once the coaCh is
+ * confirmed on the event, so travel booked means the allocation was approved and
+ * the coaCh is staffed. That is why three stages close together.
+ */
+export function stagesCompleted(
+  signals: JourneySignals,
+  today: string = new Date().toISOString().slice(0, 10),
+): AllocationStage[] {
+  const done: AllocationStage[] = ["proposed"];
+  if (signals.travelBooked) done.push("approved", "travel_booked", "staffed");
+  if (signals.callBooked) done.push("call_booked");
+  if (signals.endDate < today) done.push("completed");
+  return done;
+}
+
 /** One step on the map's path: a stage or a checklist item, and whether it is done. */
 export interface JourneyCheckpoint {
   key: AllocationStage | ChecklistKey;

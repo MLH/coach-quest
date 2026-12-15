@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CoachDirectoryEntry, CoachProfile } from "@coach-quest/shared";
-import { ALLOCATION_STAGES, JOURNEY_CHECKLIST, eventPackProgress, eventPackStatusLabel } from "@coach-quest/shared";
+import {
+  ALLOCATION_STAGES,
+  JOURNEY_CHECKLIST,
+  eventPackProgress,
+  eventPackStatusLabel,
+  stagesCompleted,
+} from "@coach-quest/shared";
 import { readJourneyProgress, setJourneyProgress } from "./data/journeyProgress";
 import { WorldMap, type MapPin } from "./components/WorldMap";
 import { CoachDirectory } from "./components/CoachDirectory";
@@ -92,7 +98,28 @@ export function CoachMapPage({
     setDoneTasks(journeyKey ? readJourneyProgress(journeyKey) : []);
   }, [journeyKey]);
 
-  const milestoneList = JOURNEY_CHECKLIST.map((task) => ({ ...task, done: doneTasks.includes(task.key) }));
+  // What Zoho already knows closes stages before anyone touches the map: a booked
+  // trip means the allocation was approved and the coaCh is staffed.
+  const zohoDone = next
+    ? stagesCompleted({ startDate: next.startDate, endDate: next.endDate, travelBooked: next.travelBooked ?? false })
+    : [];
+
+  const stageMilestones = ALLOCATION_STAGES.map((stage) => ({
+    key: stage.key,
+    label: stage.label,
+    owner: "staff" as const,
+    detail: zohoDone.includes(stage.key) ? "Closed from Zoho." : "MLH moves this stage.",
+    done: zohoDone.includes(stage.key) || doneTasks.includes(stage.key),
+  }));
+
+  const milestoneList = [
+    ...stageMilestones,
+    ...JOURNEY_CHECKLIST.map((task) => ({
+      ...task,
+      // A booked trip implies the approvals MLH owns; nothing else closes them here.
+      done: doneTasks.includes(task.key) || (task.owner === "staff" && next?.travelBooked === true),
+    })),
+  ];
 
   // The event pack ships separately, and its position comes from the shipments
   // Zoho holds: the status names it and the sync's own progress places it, so a
@@ -123,7 +150,7 @@ export function CoachMapPage({
         }
       : null;
 
-  const stage = ALLOCATION_STAGES[0];
+  const stage = [...ALLOCATION_STAGES].reverse().find((entry) => zohoDone.includes(entry.key)) ?? ALLOCATION_STAGES[0];
 
   return (
     <div className="screen">
@@ -176,7 +203,8 @@ export function CoachMapPage({
           {next ? (
             <div>
               <p className="card__label">
-                MILESTONES · {doneTasks.length}/{milestoneList.length} DONE · STAGE: {stage.label.toUpperCase()}
+                MILESTONES · {milestoneList.filter((task) => task.done).length}/{milestoneList.length} DONE · STAGE:{" "}
+                {stage.label.toUpperCase()}
               </p>
               <ol className="quest">
                 {milestoneList.map((task, index) => (
