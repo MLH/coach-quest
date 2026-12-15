@@ -161,8 +161,10 @@ async function fetchReport(token, report, criteria) {
 
 /**
  * One access link per coaCh, kept across runs so a link already sent keeps
- * working. The API is given the SHA-256 of each token; the plaintext file is
- * only for mailing them out, and can be deleted once everyone has theirs.
+ * working. The API is given the SHA-256 of each token and the role it carries:
+ * staff with a `Full_Time_Employee_Number` get `admin`, which also opens the
+ * coaCh directory. The plaintext file is only for mailing links out, and can be
+ * deleted once everyone has theirs.
  */
 async function mintAccessLinks(staff) {
   let existing = {};
@@ -176,11 +178,14 @@ async function mintAccessLinks(staff) {
   const hashes = {};
   let minted = 0;
   for (const row of staff) {
-    const token = typeof existing[row.ID] === "string" && existing[row.ID].length >= 32 ? existing[row.ID] : null;
-    const value = token ?? randomBytes(24).toString("base64url");
-    if (!token) minted += 1;
-    links[row.ID] = value;
-    hashes[row.ID] = createHash("sha256").update(value, "utf8").digest("hex");
+    const previous = existing[row.ID];
+    const kept = typeof previous === "string" ? previous : previous?.token;
+    const token = typeof kept === "string" && kept.length >= 32 ? kept : randomBytes(24).toString("base64url");
+    if (token !== kept) minted += 1;
+    // A Full Time MLHer staffs coaChes, so their link also opens the directory.
+    const role = typeof row.Full_Time_Employee_Number === "string" && row.Full_Time_Employee_Number.trim() ? "admin" : "coach";
+    links[row.ID] = { token, role };
+    hashes[row.ID] = { hash: createHash("sha256").update(token, "utf8").digest("hex"), role };
   }
 
   await writeFile(linksFile, `${JSON.stringify(links, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });

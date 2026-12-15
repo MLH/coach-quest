@@ -23,7 +23,8 @@ function Locked({ message }: { message?: string | null }) {
 }
 
 export default function App() {
-  const { status, snapshot, error, gated, updateCoach } = useCoachProfiles();
+  const { status, coach, directory, role, source, generatedAt, error, ownId, selectCoach, updateCoach } =
+    useCoachProfiles();
 
   if (status === "loading") {
     return <p className="p-10 text-center text-sm text-ink-muted">Loading your coaCh profile…</p>;
@@ -31,7 +32,7 @@ export default function App() {
   if (status === "locked") {
     return <Locked message={error} />;
   }
-  if (status === "error" || !snapshot) {
+  if (status === "error" || !coach) {
     return (
       <div className="screen">
         <main className="main">
@@ -53,10 +54,12 @@ export default function App() {
 
   return (
     <CoachProfilePage
-      coaches={snapshot.coaches}
-      source={snapshot.source}
-      generatedAt={snapshot.generatedAt}
-      gated={gated}
+      coach={coach}
+      directory={role === "admin" ? (directory ?? []) : null}
+      ownId={ownId}
+      source={source}
+      generatedAt={generatedAt}
+      onSelectCoach={selectCoach}
       onUpdateCoach={updateCoach}
     />
   );

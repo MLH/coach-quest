@@ -1,33 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { hashToken, recordIdForToken } from "./access.mjs";
+import { ADMIN, COACH, accessForToken, hashToken, recordIdForToken } from "./access.mjs";
+
+const coachToken = "a".repeat(32);
+const adminToken = "b".repeat(32);
 
 const tokens = {
-  "synthetic-1001": hashToken("a".repeat(32)),
-  "synthetic-1002": hashToken("b".repeat(32)),
+  "synthetic-1001": { hash: hashToken(coachToken), role: COACH },
+  "synthetic-9000": { hash: hashToken(adminToken), role: ADMIN },
 };
 
-describe("recordIdForToken", () => {
-  it("finds the coaCh whose link this is", () => {
-    expect(recordIdForToken(tokens, "b".repeat(32))).toBe("synthetic-1002");
+describe("accessForToken", () => {
+  it("finds the coaCh whose link this is, and their role", () => {
+    expect(accessForToken(tokens, coachToken)).toEqual({ recordId: "synthetic-1001", role: COACH });
+  });
+
+  it("carries the admin role for a Full Time MLHer", () => {
+    expect(accessForToken(tokens, adminToken)).toEqual({ recordId: "synthetic-9000", role: ADMIN });
   });
 
   it("refuses a token that is not on file", () => {
-    expect(recordIdForToken(tokens, "c".repeat(32))).toBeNull();
+    expect(accessForToken(tokens, "c".repeat(32))).toBeNull();
   });
 
   it("refuses an empty, short or missing token", () => {
-    expect(recordIdForToken(tokens, "")).toBeNull();
-    expect(recordIdForToken(tokens, "short")).toBeNull();
-    expect(recordIdForToken(tokens, undefined)).toBeNull();
+    expect(accessForToken(tokens, "")).toBeNull();
+    expect(accessForToken(tokens, "short")).toBeNull();
+    expect(accessForToken(tokens, undefined)).toBeNull();
   });
 
   it("does not match on a prefix or a truncated token", () => {
-    expect(recordIdForToken(tokens, "a".repeat(31))).toBeNull();
-    expect(recordIdForToken(tokens, "a".repeat(33))).toBeNull();
+    expect(accessForToken(tokens, "a".repeat(31))).toBeNull();
+    expect(accessForToken(tokens, "a".repeat(33))).toBeNull();
+  });
+
+  it("reads a bare hash from an older file as a coaCh link", () => {
+    expect(accessForToken({ "synthetic-1001": hashToken(coachToken) }, coachToken)).toEqual({
+      recordId: "synthetic-1001",
+      role: COACH,
+    });
   });
 
   it("keeps only hashes, never the token itself", () => {
-    expect(Object.values(tokens).every((hash) => /^[0-9a-f]{64}$/.test(hash))).toBe(true);
-    expect(JSON.stringify(tokens)).not.toContain("a".repeat(32));
+    expect(JSON.stringify(tokens)).not.toContain(coachToken);
+    expect(recordIdForToken(tokens, coachToken)).toBe("synthetic-1001");
   });
 });

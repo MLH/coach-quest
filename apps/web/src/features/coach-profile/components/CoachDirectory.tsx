@@ -1,36 +1,36 @@
 import { useMemo, useState } from "react";
-import type { CoachProfile } from "@coach-quest/shared";
-import { coachClass, coachLevel } from "@coach-quest/shared";
+import type { CoachDirectoryEntry } from "@coach-quest/shared";
+import { coachClass } from "@coach-quest/shared";
 import { formatRelative, initials } from "../../../lib/format";
 
 interface CoachDirectoryProps {
-  coaches: CoachProfile[];
+  entries: CoachDirectoryEntry[];
   selectedId: string;
   onSelect: (id: string) => void;
   source: "zoho" | "synthetic";
   generatedAt: string;
 }
 
-export function CoachDirectory({ coaches, selectedId, onSelect, source, generatedAt }: CoachDirectoryProps) {
+/**
+ * The rail a Full Time MLHer browses. It is built from the directory entries the
+ * API returns — names, league and staffing count only — so opening the app never
+ * pulls the full records of everyone who coaches.
+ */
+export function CoachDirectory({ entries, selectedId, onSelect, source, generatedAt }: CoachDirectoryProps) {
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return coaches;
-    return coaches.filter((coach) =>
-      [coach.zoho.displayName, coach.zoho.preferredName, coach.zoho.league, coach.zoho.preferredAirport]
-        .join(" ")
-        .toLowerCase()
-        .includes(needle),
-    );
-  }, [coaches, query]);
+    if (!needle) return entries;
+    return entries.filter((entry) => [entry.displayName, entry.preferredName, entry.league].join(" ").toLowerCase().includes(needle));
+  }, [entries, query]);
 
   return (
     <aside className="rail">
       <div>
         <p className="rail__title">COACH QUEST</p>
         <p className="rail__meta">
-          {coaches.length} coaChes ·{" "}
+          {entries.length} coaChes ·{" "}
           {source === "zoho" ? `synced ${formatRelative(generatedAt)}` : "synthetic preview"}
         </p>
       </div>
@@ -45,24 +45,23 @@ export function CoachDirectory({ coaches, selectedId, onSelect, source, generate
       />
 
       <div className="rail__list">
-        {filtered.map((coach) => {
-          const selected = coach.id === selectedId;
+        {filtered.map((entry) => {
+          const selected = entry.id === selectedId;
           return (
             <button
-              key={coach.id}
+              key={entry.id}
               type="button"
               className="coach-row"
               aria-current={selected ? "true" : undefined}
-              onClick={() => onSelect(coach.id)}
+              onClick={() => onSelect(entry.id)}
             >
               <span className="coach-row__avatar" aria-hidden>
-                {initials(coach.zoho.displayName)}
+                {initials(entry.displayName)}
               </span>
               <span className="coach-row__body">
-                <span className="coach-row__name">{coach.zoho.displayName}</span>
+                <span className="coach-row__name">{entry.displayName}</span>
                 <span className="coach-row__meta">
-                  {coachClass(coach.zoho.metrics.assignments)} · Lv {coachLevel(coach.app.experience)} ·{" "}
-                  {coach.zoho.metrics.assignments} events
+                  {coachClass(entry.assignments)} · {entry.assignments} events
                 </span>
               </span>
             </button>
@@ -73,7 +72,9 @@ export function CoachDirectory({ coaches, selectedId, onSelect, source, generate
 
       {source === "synthetic" ? (
         <p className="note">Synthetic coaChes. Run `npm run sync:zoho` to generate profiles from Zoho.</p>
-      ) : null}
+      ) : (
+        <p className="note">Full Time MLHer view · every coaCh, read-only apart from their own card.</p>
+      )}
     </aside>
   );
 }
