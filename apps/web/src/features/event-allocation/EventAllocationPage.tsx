@@ -31,8 +31,8 @@ function openIssues(proposal: EventProposal): string[] {
   return [...new Set(issues)];
 }
 
-/** Missions are grouped the way an admin works: problems first, then the easy yes, then done. */
-const MISSION_GROUPS: { key: string; title: string; hint: string; match: (proposal: EventProposal, approved: boolean) => boolean }[] = [
+/** Events are grouped the way an admin works: problems first, then the easy yes, then done. */
+const EVENT_GROUPS: { key: string; title: string; hint: string; match: (proposal: EventProposal, approved: boolean) => boolean }[] = [
   {
     key: "ready",
     title: "READY TO APPROVE",
@@ -96,7 +96,7 @@ function nextMonthOf(month: string): string {
   return new Date(Date.UTC(year, index, 1)).toISOString().slice(0, 7);
 }
 
-export function MissionControlPage({ view, onView }: { view: CoachView; onView: (view: CoachView) => void }) {
+export function EventAllocationPage({ view, onView }: { view: CoachView; onView: (view: CoachView) => void }) {
   const [month, setMonth] = useState(DEMO_MONTH);
   const [events, setEvents] = useState(demoEvents);
   const [importOpen, setImportOpen] = useState(false);
@@ -170,7 +170,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
       for (const proposal of run.proposals) open[proposal.eventId] = openIssues(proposal).length > 0;
       setOpenAtGeneration(open);
       setResult(run);
-      setBanner({ kind: "note", text: `${run.proposals.length} missions proposed · ${Object.values(open).filter(Boolean).length} need a human` });
+      setBanner({ kind: "note", text: `${run.proposals.length} events proposed · ${Object.values(open).filter(Boolean).length} need a human` });
     } finally {
       setRunning(false);
     }
@@ -263,7 +263,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
     <div className="screen">
       <aside className="rail">
         <div>
-          <p className="rail__title">MISSION CONTROL</p>
+          <p className="rail__title">EVENT ALLOCATION</p>
           <p className="rail__meta">Coach Quest · admin</p>
         </div>
         <RailNav view={view} onChange={onView} showAllocation />
@@ -283,20 +283,20 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
       </aside>
 
       <main className="main">
-        <section className="card mission-head" aria-label="Campaign">
-          <div className="mission-head__top">
+        <section className="card allocation-head" aria-label="Campaign">
+          <div className="allocation-head__top">
             <div>
               <p className="card__label">CAMPAIGN</p>
               <h1 className="card__title">{new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).toUpperCase()}</h1>
               <p className="card__hint">
                 {result
-                  ? `${progress.approved} of ${progress.total} missions approved · ${progress.staffed} fully staffed`
-                  : "Run the engine to propose who staffs each mission this month."}
+                  ? `${progress.approved} of ${progress.total} events approved · ${progress.staffed} fully staffed`
+                  : "Run the engine to propose who staffs each event this month."}
               </p>
             </div>
-            <div className="mission-head__actions">
+            <div className="allocation-head__actions">
               <button type="button" className="btn btn--primary" onClick={() => void generate()} disabled={running}>
-                {running ? "SCANNING…" : result ? "REGENERATE MISSIONS" : "GENERATE MISSION ASSIGNMENTS"}
+                {running ? "SCANNING…" : result ? "REGENERATE EVENTS" : "GENERATE EVENT ASSIGNMENTS"}
               </button>
               {result ? (
                 <button type="button" className="btn btn--neutral" onClick={approveAllClean} disabled={cleanCount === 0}>
@@ -367,14 +367,14 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
           ) : null}
 
           {result ? (
-            <div className="mission-head__meters">
-              <ProgressRing percent={progress.percent} label="staffed" caption={`${progress.approved}/${progress.total} missions`} />
+            <div className="allocation-head__meters">
+              <ProgressRing percent={progress.percent} label="staffed" caption={`${progress.approved}/${progress.total} events`} />
               <XpBar {...level} xp={xp} gained={gained} />
             </div>
           ) : null}
 
           {banner ? (
-            <p className={banner.kind === "milestone" ? "mission-banner mission-banner--milestone" : "note"} role="status">
+            <p className={banner.kind === "milestone" ? "allocation-banner allocation-banner--milestone" : "note"} role="status">
               {banner.text}
             </p>
           ) : null}
@@ -385,7 +385,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
             <p className="card__label">HOW THIS WORKS</p>
             <ul className="checklist">
               <li className="checklist__item">Generate runs the real allocation engine over a synthetic month.</li>
-              <li className="checklist__item">Every mission comes with its reasoning, its alternatives and any exception.</li>
+              <li className="checklist__item">Every event comes with its reasoning, its alternatives and any exception.</li>
               <li className="checklist__item">Approving a valid assignment earns XP; reopening it takes that XP back.</li>
             </ul>
           </section>
@@ -404,7 +404,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                         the only coaCh who can take either.
                       </p>
                       <p className="card__note">
-                        Pick which one keeps {coach ?? "her"} — the other goes back to needing someone. Approving the mission
+                        Pick which one keeps {coach ?? "her"} — the other goes back to needing someone. Approving the event
                         you choose records the decision either way.
                       </p>
                     </div>
@@ -413,22 +413,22 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
               </section>
             ) : null}
 
-            {MISSION_GROUPS.map((group) => {
-              const missions = proposals
+            {EVENT_GROUPS.map((group) => {
+              const events = proposals
                 .map((proposal) => ({ proposal, event: byId.get(proposal.eventId)! }))
                 .filter(({ proposal }) => group.match(proposal, decisions[proposal.eventId]?.status === "approved"))
                 .sort((a, b) => (a.event.leaguePriority ?? 9) - (b.event.leaguePriority ?? 9));
-              if (!missions.length) return null;
+              if (!events.length) return null;
               return (
-                <section key={group.key} className="mission-group" aria-label={group.title}>
-                  <header className="mission-group__head">
-                    <h2 className="mission-group__title">{group.title}</h2>
-                    <span className="mission-group__count">{missions.length}</span>
-                    <p className="mission-group__hint">{group.hint}</p>
+                <section key={group.key} className="allocation-group" aria-label={group.title}>
+                  <header className="allocation-group__head">
+                    <h2 className="allocation-group__title">{group.title}</h2>
+                    <span className="allocation-group__count">{events.length}</span>
+                    <p className="allocation-group__hint">{group.hint}</p>
                   </header>
-                  <div className="missions">
-                    {missions.map(({ proposal, event }) => (
-                      <MissionCard
+                  <div className="allocations">
+                    {events.map(({ proposal, event }) => (
+                      <EventCard
                         key={proposal.eventId}
                         proposal={proposal}
                         event={event}
@@ -504,7 +504,7 @@ function ScoreBar({ label, weight, value }: { label: string; weight: number; val
   );
 }
 
-function MissionCard({
+function EventCard({
   proposal,
   event,
   coaches,
@@ -522,24 +522,24 @@ function MissionCard({
   onAdjust: (slotIndex: number, coachId: string) => void;
 }) {
   const issues = openIssues(proposal);
-  // Approving a mission with an exception keeps the exception visible: clearing
+  // Approving an event with an exception keeps the exception visible: clearing
   // your list is not the same as staffing the event.
   const state = issues.length ? (approved ? "warn" : "exception") : approved ? "cleared" : "ready";
   const dates = `${new Date(`${event.startDate}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}–${new Date(`${event.endDate}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;
   const blocked = issues[0] ?? null;
 
   return (
-    <article className={`mission mission--${state}`}>
-      <header className="mission__head">
+    <article className={`allocation allocation--${state}`}>
+      <header className="allocation__head">
         <span className={`planet planet--${state}`} aria-hidden="true" />
-        <div className="mission__id">
-          <h3 className="mission__name">{event.name}</h3>
-          <p className="mission__meta">
+        <div className="allocation__id">
+          <h3 className="allocation__name">{event.name}</h3>
+          <p className="allocation__meta">
             {dates} · {event.city}, {event.country} · {event.attendees} hackers · priority {event.leaguePriority}
             {event.trainingType ? ` · ${event.trainingType} training` : ""}
           </p>
         </div>
-        <span className={`chip chip--badge mission__state mission__state--${state}`}>
+        <span className={`chip chip--badge allocation__state allocation__state--${state}`}>
           {state === "cleared"
             ? "CLEARED"
             : state === "exception"
@@ -551,31 +551,31 @@ function MissionCard({
       </header>
 
       {blocked ? (
-        <p className={`mission__blocker${issues.length > 1 ? " mission__blocker--more" : ""}`}>
+        <p className={`allocation__blocker${issues.length > 1 ? " allocation__blocker--more" : ""}`}>
           {blocked}
           {issues.length > 1 ? ` (+${issues.length - 1} more below)` : ""}
         </p>
       ) : null}
 
-      <ul className="mission__slots">
+      <ul className="allocation__slots">
         {proposal.slots.map((slot: SlotProposal, index: number) => {
           const reasons = slot.score ? reasonsOf(slot.score.explanation) : [];
           return (
-            <li key={index} className="mission__slot">
-              <div className="mission__slot-row">
-                <span className={`mission__role mission__role--${slot.role}`}>{slot.role}</span>
-                <span className="mission__who">{slot.coachId ? coachName(slot.coachId, coaches) : "nobody yet"}</span>
+            <li key={index} className="allocation__slot">
+              <div className="allocation__slot-row">
+                <span className={`allocation__role allocation__role--${slot.role}`}>{slot.role}</span>
+                <span className="allocation__who">{slot.coachId ? coachName(slot.coachId, coaches) : "nobody yet"}</span>
                 {slot.lead ? <span className="chip chip--lead">LEAD</span> : null}
                 {slot.score ? (
-                  <span className="mission__score" title="How well this coaCh fits the event, out of 100">
+                  <span className="allocation__score" title="How well this coaCh fits the event, out of 100">
                     {Math.round(slot.score.scores.total * 100)}
-                    <span className="mission__score-label">fit</span>
+                    <span className="allocation__score-label">fit</span>
                   </span>
                 ) : null}
               </div>
 
               {slot.score && reasons.length ? (
-                <ul className="mission__reasons">
+                <ul className="allocation__reasons">
                   {reasons.slice(0, 2).map((reason) => (
                     <li key={reason}>{reason}</li>
                   ))}
@@ -586,19 +586,19 @@ function MissionCard({
         })}
       </ul>
 
-      <details className="alts mission__detail">
+      <details className="alts allocation__detail">
         <summary>Why these coaChes</summary>
-        <div className="mission__detail-body">
+        <div className="allocation__detail-body">
           {proposal.slots.map((slot: SlotProposal, index: number) => (
-            <div key={index} className="mission__detail-slot">
-              <p className="mission__detail-head">
-                <span className={`mission__role mission__role--${slot.role}`}>{slot.role}</span>
+            <div key={index} className="allocation__detail-slot">
+              <p className="allocation__detail-head">
+                <span className={`allocation__role allocation__role--${slot.role}`}>{slot.role}</span>
                 <strong>{slot.coachId ? coachName(slot.coachId, coaches) : "nobody yet"}</strong>
-                {slot.score ? <span className="mission__score">{Math.round(slot.score.scores.total * 100)} fit</span> : null}
+                {slot.score ? <span className="allocation__score">{Math.round(slot.score.scores.total * 100)} fit</span> : null}
               </p>
               {slot.score ? (
                 <>
-                  <ul className="mission__reasons">
+                  <ul className="allocation__reasons">
                     {reasonsOf(slot.score.explanation).map((reason) => (
                       <li key={reason}>{reason}</li>
                     ))}
@@ -611,7 +611,7 @@ function MissionCard({
                 </>
               ) : null}
               {slot.alternatives.length ? (
-                <label className="mission__detail-swap">
+                <label className="allocation__detail-swap">
                   <span>Choose someone else</span>
                   <select
                     className="field"
@@ -670,7 +670,7 @@ function MissionCard({
         </details>
       ) : null}
 
-      <footer className="mission__foot">
+      <footer className="allocation__foot">
         {approved ? (
           <button type="button" className="btn btn--sm btn--neutral" onClick={onReopen}>
             REOPEN

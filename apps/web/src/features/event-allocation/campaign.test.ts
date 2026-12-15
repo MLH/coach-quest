@@ -14,7 +14,7 @@ import {
 } from "./campaign";
 
 const event = (id: string, over: Partial<MlhEvent> = {}): MlhEvent =>
-  ({ id, name: `Mission ${id}`, startDate: "2027-01-15", endDate: "2027-01-17", ...over }) as MlhEvent;
+  ({ id, name: `Event ${id}`, startDate: "2027-01-15", endDate: "2027-01-17", ...over }) as MlhEvent;
 
 const solo = (id: string, coachId: string | null = "c1", flags: EventProposal["flags"] = []): EventProposal => ({
   eventId: id,
@@ -54,7 +54,7 @@ describe("what earns XP", () => {
     expect(awards[0]).toMatchObject({ key: "m1:0:c1", kind: "assignment", xp: 100 });
   });
 
-  it("pays nothing for an empty spot, however approved the mission is", () => {
+  it("pays nothing for an empty spot, however approved the event is", () => {
     expect(awardsFor([solo("m1", null)], [event("m1")], approved(["m1"]))).toEqual([]);
   });
 
@@ -128,7 +128,7 @@ describe("achievements", () => {
   it("awards Mentor Match only once a pairing is approved", () => {
     const proposals = [training("t1")];
     expect(achievementsFor({ proposals, decisions: {} })).toEqual([]);
-    // A one-mission month also completes itself, so Master Strategist comes with it.
+    // A one-event month also completes itself, so Master Strategist comes with it.
     expect(achievementsFor({ proposals, decisions: approved(["t1"]) }).map((a) => a.key)).toEqual([
       "mentor_match",
       "master_strategist",
