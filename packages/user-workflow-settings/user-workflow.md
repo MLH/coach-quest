@@ -29,7 +29,7 @@ Status: ✅ agreed and built in the engine · 🖥 app screen to build (Ro) · �
 | For each weekend, they say when they need to be home ("home by" time), or that they're flexible. | ✅ 🖥 |
 | If they leave "home by" blank, **tell them flexibility will be assumed**. The engine assumes flexible and flags it for the admin. | ✅ 🖥 |
 | Travel days don't need to be ticked: Thursday for 3-day events, Friday for 2-day events. They can leave any time that day; after 5 PM is ideal. | ✅ |
-| coaChes keep their profile current: skills, languages, driver's licence. Event Staff can also request specific events. | ✅ 🖥 (languages and requests still need fields) |
+| coaChes keep their profile current: skills, languages, and driver's license if they have one (optional; it only clears the "confirm a driver" flag). Event Staff can also request specific events. | ✅ 🖥 (languages and requests still need fields) |
 
 ### 2. Admin prepares the month
 
@@ -44,7 +44,7 @@ Status: ✅ agreed and built in the engine · 🖥 app screen to build (Ro) · �
 
 | What happens | Status |
 |---|---|
-| Rules out anyone who can't do an event: availability, licence (coaChes only), training order, size limits, one event per weekend, opted out. | ✅ |
+| Rules out anyone who can't do an event: availability, training order, size limits, one event per weekend, opted out. | ✅ |
 | Ranks the rest on dates, travel (arrival vs organizer arrival, flight times) and fit (language, hardware, organizer requests, stamina, time since last event). | ✅ |
 | Gemini fine-tunes the ranking and writes plain-English reasons. It only nudges scores, never overrides a hard rule, and never sees names or ages. | ✅ (live connection paused: API tier) |
 | Fills **training events first**, then everything else by **league priority**, 3-day events before 2-day at equal priority. Soft cap of **2 events per coaCh per month**. coaChes before Event Staff. | ✅ |
@@ -57,7 +57,7 @@ Status: ✅ agreed and built in the engine · 🖥 app screen to build (Ro) · �
 | What happens | Status |
 |---|---|
 | Allocation board: each event shows the proposed people, lead, score, reasons and ranked alternatives. | ✅ 🖥 |
-| Review **flags**: unstaffed or understaffed events, return after "home by", "home by" missing, over the monthly cap, back-to-back weekends, workshop training pending before a Debut, no driver, training clash, staff-count mismatch with Zoho, Gemini unavailable. | ✅ 🖥 |
+| Review **flags**: unstaffed or understaffed events, return after "home by", "home by" missing, over the monthly cap, back-to-back weekends, workshop training pending before a Debut, confirm who will drive, training clash, staff-count mismatch with Zoho, Gemini unavailable. | ✅ 🖥 |
 | **Ties:** when two equal-priority events want the same person, pick one of the **two options** the engine gives. | ✅ 🖥 |
 | Decide on **training suggestions** and trainer pairings. | ✅ 🖥 |
 | **Override anything**, including hard rules and the monthly cap, with an optional written reason. Overrides are recorded. | ✅ 🖥 |
