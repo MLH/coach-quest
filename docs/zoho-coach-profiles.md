@@ -58,6 +58,13 @@ falls back to initials, and never shows a broken image: HEIC reference photos ar
 skipped because browsers cannot display them. A deployed `apps/api` should upload these
 to object storage instead of the public directory.
 
+The delivered art is square (2362 × 2355 in the files checked), sits on its own
+cyan background and carries a white sticker outline — not a transparent cut-out. The
+avatar panel therefore stops painting MLH blue behind it and shows the art edge to edge
+at a 1:1 crop with a black border, which is why a circle crop would have cut the outline.
+Those files are also around 1MB each; a deployed pipeline should write a ~512px thumbnail
+rather than ship the full-size JPEG per card.
+
 ### When there is no cartoon
 
 The card falls back in this order: MLH cartoon → the coaCh's own uploaded photo → the
