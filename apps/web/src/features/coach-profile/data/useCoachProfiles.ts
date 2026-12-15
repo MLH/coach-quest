@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CoachProfile, CoachProfileEdits, CoachProfileSnapshot } from "@coach-quest/shared";
-import { loadSnapshot, saveCoachEdits } from "./profileRepository";
+import { loadDemoSnapshot, saveCoachEdits } from "./profileRepository";
+import { AccessError, demoMode, loadSessionProfile, readAccessToken } from "./session";
 
 interface ProfileState {
-  status: "loading" | "ready" | "error";
+  status: "locked" | "loading" | "ready" | "error";
   snapshot: CoachProfileSnapshot | null;
   error: string | null;
+  /** True when the page is a single coaCh behind their personal link. */
+  gated: boolean;
 }
 
 export interface CoachProfilesController extends ProfileState {
@@ -13,24 +16,48 @@ export interface CoachProfilesController extends ProfileState {
 }
 
 /**
- * Generated profiles as published by the Zoho sync, with the coach's local edits
- * folded in. Edits are optimistic: the UI updates immediately and the patch is
- * written to the local store, which `apps/api` replaces later.
+ * One coaCh, unlocked by the token in their link. There is no directory and no
+ * bundled snapshot: without a valid link the app has nobody to show.
  */
 export function useCoachProfiles(): CoachProfilesController {
-  const [state, setState] = useState<ProfileState>({ status: "loading", snapshot: null, error: null });
+  const [state, setState] = useState<ProfileState>({ status: "loading", snapshot: null, error: null, gated: true });
 
   useEffect(() => {
     let cancelled = false;
-    loadSnapshot()
-      .then((snapshot) => {
-        if (cancelled) return;
-        setState({ status: "ready", snapshot, error: null });
-      })
+    const settle = (next: ProfileState) => {
+      if (!cancelled) setState(next);
+    };
+
+    if (demoMode()) {
+      settle({ status: "ready", snapshot: loadDemoSnapshot(), error: null, gated: false });
+      return;
+    }
+
+    const token = readAccessToken();
+    if (!token) {
+      settle({ status: "locked", snapshot: null, error: null, gated: true });
+      return;
+    }
+
+    loadSessionProfile(token)
+      .then(({ profile, generatedAt }) =>
+        settle({
+          status: "ready",
+          error: null,
+          gated: true,
+          snapshot: { generatedAt, source: "zoho", coaches: [profile] },
+        }),
+      )
       .catch((error: unknown) => {
-        if (cancelled) return;
-        setState({ status: "error", snapshot: null, error: error instanceof Error ? error.message : "Could not load profiles" });
+        const message = error instanceof Error ? error.message : "Could not load your profile.";
+        settle({
+          status: error instanceof AccessError ? "locked" : "error",
+          snapshot: null,
+          error: message,
+          gated: true,
+        });
       });
+
     return () => {
       cancelled = true;
     };

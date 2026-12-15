@@ -139,3 +139,30 @@ Tailwind — component classes live in `apps/web/src/styles/components.css`.
   show yet, and a static stepper would be decoration.
 - Availability is intentionally off this card. The monthly availability form is what
   the allocation engine will read next.
+
+## Access: one profile per personal link
+
+The profile is gated the way Zoho's editable link gates a staff record: one person,
+one record, no directory. Zoho's version is a per-record token on its own private
+app — `creatorapp.zohopublic.com/mlhacks/hackathons/...` answers **403 "Zoho Creator
+Report inaccessible"** to anyone who is not signed in, so the token narrows what a
+signed-in person may edit rather than replacing the login.
+
+Coach Quest copies the effect with bearer links, because it has no Zoho session to
+lean on:
+
+- `npm run sync:zoho` mints one token per coaCh (`data/access-links.json`, gitignored,
+  mode 600) and stores only its SHA-256 in `data/access-tokens.json`. Tokens are kept
+  across runs, so a link already sent keeps working.
+- A coaCh opens `https://<host>/?t=<token>`. The app keeps the token and asks
+  `apps/api` for one profile; the API answers with that record's staff row, its
+  assignments and its art paths, and `401` for anything else. There is no endpoint
+  that lists coaChes.
+- Art is served per person too (`/api/art?token=…&name=…`, only the files the
+  snapshot lists for that record), so no cartoon or reference photo sits in `public/`.
+- Nothing about a real coaCh ships in the JavaScript: the built bundle has no snapshot
+  and no fetch for one. `?demo=1` loads the synthetic coaChes and is for review only.
+
+Known limit: a link is a bearer credential — anyone holding it sees that profile. When
+`apps/api` has a Zoho OAuth client, the same server can swap the token for "sign in with
+Zoho" and verify the person against their own Staff record, which is the real parity.
