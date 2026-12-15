@@ -65,8 +65,11 @@ export function CoachProfilePage({
         <TrainerCard profile={coach} onPhoto={(photo) => onUpdateCoach(coach.id, { photo })} />
         {editable ? (
           <>
-            <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
+            {/* The settings come first: skills, licence and preferences are what
+                the allocation engine reads, so they are answered before the
+                coaCh says which weekends they are free. */}
             <ProfileSettings profile={coach} leagueOptions={leagueOptions} onSave={onUpdateCoach} />
+            <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
           </>
         ) : (
           <section className="card" aria-label="Read-only">
