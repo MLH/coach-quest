@@ -55,6 +55,16 @@ export interface StaffingRecord {
    * coaCh's checklist.
    */
   eventPack?: EventPackStatus;
+  /** How much of the pack's road it has covered, 0 to 1, when the sync knows. */
+  eventPackProgress?: number;
+  /** The carrier, tracking numbers and ship date, for the person chasing the box. */
+  eventPackTracking?: {
+    carrier: string | null;
+    tracking: string[];
+    shippedAt: string | null;
+    shipments: number;
+    shipped: number;
+  } | null;
 }
 
 /** Cartoon art for the card, copied from the Zoho file fields by the sync. */

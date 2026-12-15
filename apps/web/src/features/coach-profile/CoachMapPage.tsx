@@ -94,13 +94,15 @@ export function CoachMapPage({
 
   const milestoneList = JOURNEY_CHECKLIST.map((task) => ({ ...task, done: doneTasks.includes(task.key) }));
 
-  // The event pack ships separately. Nothing records it yet, so an event without
-  // a status reads as not started rather than pretending the box is moving.
+  // The event pack ships separately, and its position comes from the shipments
+  // Zoho holds: the status names it and the sync's own progress places it, so a
+  // box that is three of five shipped sits further along than one that has not gone.
   const packStatus = next?.eventPack ?? "not_started";
   const pack = next
     ? {
         status: eventPackStatusLabel(packStatus),
-        progress: eventPackProgress(packStatus),
+        progress: next.eventPackProgress ?? eventPackProgress(packStatus),
+        tracking: next.eventPackTracking ?? null,
       }
     : null;
 
@@ -229,6 +231,14 @@ export function CoachMapPage({
               <p className="card__label">EVENT PACK</p>
               <div className="pack">
                 <p className="pack__status">{pack ? pack.status : "Not started"}</p>
+                {pack?.tracking ? (
+                  <p className="pack__tracking">
+                    {pack.tracking.shipped}/{pack.tracking.shipments} shipped
+                    {pack.tracking.carrier ? ` · ${pack.tracking.carrier}` : ""}
+                    {pack.tracking.tracking.length ? ` · ${pack.tracking.tracking.join(", ")}` : ""}
+                    {pack.tracking.shippedAt ? ` · out since ${pack.tracking.shippedAt}` : ""}
+                  </p>
+                ) : null}
                 <p className="pack__hint">
                   The equipment for {next.eventName} ships from the MLH store to the venue on its own road, separately
                   from the coaCh.

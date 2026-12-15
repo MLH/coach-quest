@@ -13,7 +13,8 @@
     "sync:zoho": "npm run sync:zoho -w @coach-quest/web",
     "sync:allocation": "npm run sync:allocation -w @coach-quest/api",
     "dev:api": "npm run dev -w @coach-quest/api",
-    "start:api": "npm run start -w @coach-quest/api"
+    "start:api": "npm run start -w @coach-quest/api",
+    "sync:packs": "npm run sync:packs --workspace @coach-quest/api"
   },
   "devDependencies": {
     "typescript": "^5.6.0"
