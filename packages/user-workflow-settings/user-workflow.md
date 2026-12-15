@@ -29,7 +29,7 @@ Status: ✅ agreed and built in the engine · 🖥 app screen to build (Ro) · �
 | For each weekend, they say when they need to be home ("home by" time), or that they're flexible. | ✅ 🖥 |
 | If they leave "home by" blank, **tell them flexibility will be assumed**. The engine assumes flexible and flags it for the admin. | ✅ 🖥 |
 | Travel days don't need to be ticked: Thursday for 3-day events, Friday for 2-day events. They can leave any time that day; after 5 PM is ideal. | ✅ |
-| coaChes keep their profile current: skills, languages, and driver's licence if they have one (optional; it only clears the "confirm a driver" flag). Event Staff can also request specific events. | ✅ 🖥 (languages and requests still need fields) |
+| coaChes keep their profile current: skills, languages, and driver's license if they have one (optional; it only clears the "confirm a driver" flag). Event Staff can also request specific events. | ✅ 🖥 (languages and requests still need fields) |
 
 ### 2. Admin prepares the month
 

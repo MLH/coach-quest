@@ -253,10 +253,10 @@ export async function runAllocation(input: AllocationRunInput, deps: AllocationD
       const tie = findTie(info);
       if (tie) ties.push(tie);
     }
-    // Driving (3.1, 3.2): flag unless someone assigned has a licence on record.
+    // Driving (3.1, 3.2): flag unless someone assigned has a license on record.
     const people = (chosen.get(info.event.id) ?? []).map((c) => c.person);
     if (info.event.drivingRequired && people.length && !people.some((p) => p.hasLicense === true))
-      proposal.flags.push({ code: "no_driver", eventId: info.event.id, message: "Driving required: confirm who will drive (no licence on record for anyone assigned)." });
+      proposal.flags.push({ code: "no_driver", eventId: info.event.id, message: "Driving required: confirm who will drive (no license on record for anyone assigned)." });
     // Confirmation note (5.11)
     const note = confirmationNote(info.event, proposal.slots, ctx.byId);
     if (note) proposal.confirmationNote = note;

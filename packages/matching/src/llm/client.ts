@@ -1,5 +1,5 @@
 // LLM boundary. The engine only depends on `LlmClient`; callers inject one.
-// Gemini handles soft judgements and explanations only (RULES.md §6) and is
+// Gemini handles soft judgments and explanations only (RULES.md §6) and is
 // never consulted on hard constraints.
 
 export interface LlmClient {

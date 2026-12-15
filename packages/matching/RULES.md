@@ -61,8 +61,8 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 
 | # | Rule | Tag | Status |
 |---|---|---|---|
-| 3.1 | Driver's licences aren't recorded, so driving **never rules anyone out**. | — | ✅ (replaces the licence requirement) |
-| 3.2 | Driving-required events get flag `no_driver` ("confirm who will drive") unless someone assigned has a licence on record. | FLAG | ✅ |
+| 3.1 | Driver's licenses aren't recorded, so driving **never rules anyone out**. | — | ✅ (replaces the license requirement) |
+| 3.2 | Driving-required events get flag `no_driver` ("confirm who will drive") unless someone assigned has a license on record. | FLAG | ✅ |
 | 3.3 | Age: ignored for now. | — | ✅ |
 | 3.4 | Language match is a **boost** only (e.g. French in Quebec/Montreal). Spain-based events get a stronger Spanish boost. | SCORE | ✅ |
 | 3.5 | Hardware expertise request → boost for coaChes whose `skills` include `"hardware"`. | SCORE | ✅ |
@@ -103,7 +103,7 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 
 | # | Rule | Tag | Status |
 |---|---|---|---|
-| 6.1 | Gemini handles soft judgements, ranks **eligible** candidates, and writes plain-language explanations. It never sees or changes HARD results. | — | ✅ |
+| 6.1 | Gemini handles soft judgments, ranks **eligible** candidates, and writes plain-language explanations. It never sees or changes HARD results. | — | ✅ |
 | 6.2 | Gemini config comes from env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_BASE_URL`. | — | ✅ |
 | 6.3 | A deterministic score (allocation, travel, eligibility) drives the solver. Gemini re-ranks each event's top candidates and can adjust a score by at most ±0.15. | SOLVER | ✅ |
 | 6.4 | Default weights: allocation 0.30, travel 0.35, eligibility 0.35. Admins can configure them. | SCORE | ✅ |
@@ -118,7 +118,7 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 Choices made while building the engine that the interview didn't cover. Each is one setting or line to change.
 
 1. ✅ **Training stage not recorded:** anyone with completed events in Zoho is treated as fully trained; anyone with none needs training first (confirmed).
-2. ✅ **Driver's licence:** replaced by rule 3.1/3.2 (flag, not a filter).
+2. ✅ **Driver's license:** replaced by rule 3.1/3.2 (flag, not a filter).
 3. ✅ **"Home by" day:** the time applies on Sunday, or on Monday if the coaCh ticked Monday. (confirmed)
 4. **Score sizes:**
    - language +0.10 (Spanish in Spain +0.20), hardware +0.10, organizer request +0.15, asked for the event +0.10, coaCh-on-call +0.05, wants to train +0.10 (trainers only)
