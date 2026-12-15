@@ -1,3 +1,5 @@
+import type { EventPackStatus } from "./journey";
+
 /**
  * Coach profile contract.
  *
@@ -45,6 +47,14 @@ export interface StaffingRecord {
    * the closest thing to an event location the reports carry today.
    */
   eventLocation: { city: string; region: string; country: string };
+  /** Real latitude/longitude from the allocation import, when it has them. */
+  eventCoordinates: { lat: number; lon: number } | null;
+  /**
+   * Where the event pack for this event has got to. Equipment ships from the MLH
+   * store to the venue on its own, so it is tracked here rather than on the
+   * coaCh's checklist.
+   */
+  eventPack?: EventPackStatus;
 }
 
 /** Cartoon art for the card, copied from the Zoho file fields by the sync. */

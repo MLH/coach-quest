@@ -1,3 +1,5 @@
+import type { EventPackStatus } from "./journey";
+
 export type AvailabilityType = "2-day" | "3-day";
 export type EventSize = "small" | "medium" | "large"; // large = 750+ attendees
 /** Zoho assignment categories. The engine only allocates "member" events. */
@@ -86,9 +88,6 @@ export interface ChecklistItem {
     | "book_travel"
     | "pre_event_call"
     | "print_checklist"
-    | "shipments"
-    | "tshirts_received"
-    | "cartoons"
     | "sponsor_activations";
   done: boolean;
 }
@@ -100,4 +99,6 @@ export interface Allocation {
   status: AllocationStatus;
   scores: ScoreBreakdown;
   checklist: ChecklistItem[];
+  /** The box of equipment for this event, tracked on its own road to the venue. */
+  eventPack?: EventPackStatus;
 }

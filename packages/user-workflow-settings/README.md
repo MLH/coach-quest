@@ -1,5 +1,7 @@
 # User Workflow Settings: items for Ro's review
 
+The end-to-end user workflow is in [`user-workflow.md`](user-workflow.md).
+
 Everything from the matching work that touches the UI, the user workflow or the shared contract. Full rule set: [`../matching/RULES.md`](../matching/RULES.md).
 
 Status: ⬜ = awaiting Ro's review.

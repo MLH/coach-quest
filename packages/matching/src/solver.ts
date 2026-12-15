@@ -101,6 +101,11 @@ export async function runAllocation(input: AllocationRunInput, deps: AllocationD
     booked.get(p.id)!.set(info.friday!, info.event.id);
     monthCount.set(p.id, (monthCount.get(p.id) ?? 0) + 1);
   };
+  for (const c of input.commitments ?? []) {
+    if (!booked.has(c.coachId)) booked.set(c.coachId, new Map());
+    booked.get(c.coachId)!.set(c.friday, c.eventId);
+    monthCount.set(c.coachId, (monthCount.get(c.coachId) ?? 0) + 1);
+  }
   const unbook = (p: Person, info: EventInfo) => {
     booked.get(p.id)?.delete(info.friday!);
     monthCount.set(p.id, (monthCount.get(p.id) ?? 1) - 1);
@@ -253,10 +258,10 @@ export async function runAllocation(input: AllocationRunInput, deps: AllocationD
       const tie = findTie(info);
       if (tie) ties.push(tie);
     }
-    // No driver (3.2)
+    // Driving (3.1, 3.2): flag unless someone assigned has a license on record.
     const people = (chosen.get(info.event.id) ?? []).map((c) => c.person);
-    if (info.event.drivingRequired && people.length && people.every((p) => p.staffType === "event_staff" && p.hasLicense !== true))
-      proposal.flags.push({ code: "no_driver", eventId: info.event.id, message: "Driving required, but no assigned person has a licence on record." });
+    if (info.event.drivingRequired && people.length && !people.some((p) => p.hasLicense === true))
+      proposal.flags.push({ code: "no_driver", eventId: info.event.id, message: "Driving required: confirm who will drive (no license on record for anyone assigned)." });
     // Confirmation note (5.11)
     const note = confirmationNote(info.event, proposal.slots, ctx.byId);
     if (note) proposal.confirmationNote = note;

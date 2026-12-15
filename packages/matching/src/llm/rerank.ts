@@ -49,7 +49,7 @@ export function buildRerankPrompt(event: MlhEvent, candidates: RerankCandidate[]
   };
   return [
     "You help MLH staff allocate coaChes to hackathons. All candidates below already pass every hard requirement;",
-    "you only make soft judgements. For each candidate, suggest a score adjustment between -0.15 and 0.15",
+    "you only make soft judgments. For each candidate, suggest a score adjustment between -0.15 and 0.15",
     "(0 if nothing stands out) and a one-sentence plain-English explanation an admin can read.",
     "Consider fit with the event's size, language and requests, travel burden, stamina, experience balance and",
     "giving opportunities to people who haven't staffed recently. Refer to candidates as \"this coaCh\", never by id.",

@@ -21,17 +21,26 @@ Audience: humans and coding agents building UI. Follow the **Rules** exactly; us
 ### World map (16-bit overworld)
 Observed traits to reproduce:
 - **Pixel-art, flat top-down with slight 3D depth**: continents are raised plateaus with brown/tan **cliff edges** and a hard shadow below, floating on a flat saturated **ocean blue** (use `--mlh-blue` family; no gradients or waves beyond simple pixel sparkles).
-- **Biomes by region**: grassland green (`--mlh-green`) for most land, sand/tan desert, pale ice-blue/white for polar and northern regions. Decorative pixel trees, hills, mountains, and small clouds fill empty land. Keep decoration low-contrast so nodes stay readable.
+- **Biomes by region**: grassland for most land, sand for deserts, pale ice for polar regions — each filled with a **mottled texture tile**, never a flat colour and never a grid: a base tone with two rounded patches one step lighter and darker, plus a few 2px speckles. Clumps of canopy (`--map-canopy` under `--map-canopy-light` highlights) stand in for forest; mountains are tan rock (`--map-rock` over `--map-rock-dark`) with a ground shadow and a pale cap. Keep decoration low-contrast so nodes stay readable.
 - **Paths**: cream/yellow winding roads (`--mlh-yellow` tinted toward `--mlh-white`) connect nodes within a continent; **dotted white lines** connect continents across sea (flights/travel routes).
-- **Nodes = levels**: small icons on the path. Use a *dot* for a standard event and a *building* (see Sprite language) for the event a coaCh is travelling to. Node states: `locked` (grey), `available` (yellow), `assigned` (blue), `in-progress` (orange), `cleared` (green + star).
+- **Nodes = levels**: a **signpost** (pole, pennant, shaded foot) marks each milestone on a route — grey pending, yellow next, green done. The event a coaCh is travelling to is a *building* (see Sprite language), and the coaCh is the aircraft sprite. Node states: `locked` (grey), `available` (yellow), `assigned` (blue), `in-progress` (orange), `cleared` (green + star).
 - Render on a fixed internal grid (the map uses a 1000 × 500 viewBox) and scale up in whole steps so pixel edges stay crisp.
-- The travelling coaCh is an **aircraft sprite** standing at their home, moving node by node along the flight line as milestones complete.
+- **The ground is pixel art too.** Coastlines, biomes, foliage and peaks are drawn at map coordinates and then rasterized to a common grid of `PIXEL` (3) screen pixels per cell, with nearest-neighbour sampling and `image-rendering: pixelated`. Nothing on the map — land or sprite — is smoother than anything else, at any zoom: the raster is rebuilt per region so a ground pixel is always the same size as a sprite cell.
+- The travelling coaCh is an **aircraft sprite** standing at their home, moving node by node along the flight line as milestones complete. It is drawn from above with its nose along +x, so `rotate(heading)` points it along the route, and it rides a few pixels off the flight line so it never sits on the home pin or a milestone.
+- **Equipment takes a different road.** The event pack — the box of kit an event needs — ships from the MLH store straight to the venue, drawn as its own quieter arc on the other side of the route with a parcel sprite on it, at a position set by its status (not started → packing → shipped → in transit → delivered). It is never one of the coaCh's milestones.
 - Clicking/focusing a node opens a **level card** (event name, dates, city, travel tips, checklist).
 - Map is SVG so nodes are focusable DOM elements (keyboard navigable, ARIA labels). Project `lat`/`lng` onto an equirectangular layout; keep the land art as a background layer separate from interactive nodes, sprites and labels.
 
-### Sprite language: buildings and aircraft
+### Sprite language: buildings, aircraft and milestones
 
-Two sprite families carry the map's story. Both are drawn on the pixel grid, never SVG-smooth: 1px `--mlh-black` outlines, flat fills, no gradients, no anti-aliasing, and `shape-rendering: crispEdges` on the group.
+Four sprite families carry the map's story, and they are **pixel art on the same grid as the terrain**, never smooth vector drawings — a smooth roof next to mottled ground reads as clip art pasted on a map. Each sprite is a character grid in `apps/web/src/features/coach-profile/lib/sprites.ts` (`VENUE_SPRITE`, `AIRLINER_SPRITE`, `SIGNPOST_SPRITE`, `PARCEL_SPRITE`), drawn as flat rects with `shape-rendering: crispEdges`.
+
+- **Rows of cells, one tone each.** Every cell is a whole pixel of the sprite; a 1-cell step in the grid is a visible 1-pixel step on screen. No diagonals, no curves, no anti-aliasing.
+- **No black outlines.** Form comes from a tone one step darker than the face it edges, exactly as the terrain's mountains and canopy clumps are drawn. An outline in ink is what made the old sprites look pasted on.
+- **One palette, shared with the ground.** Roof `--map-sprite-roof`/`-dark` (the cliff family), walls `--map-sprite-cream`/`-dark`, glass and ground shadow `--map-sand`/`--map-rock-dark`, dark detail `--map-sprite-ink`, pole `--map-cliff-dark`. `--mlh-yellow` is the single accent and means "this is where you are going".
+- **One cell size for everything.** `PIXEL` (3) sets it: a sprite cell and a rasterized ground pixel are both 3 screen pixels, so the map has a single visible pixel size at any zoom. Sprites are counter-scaled by `1 / zoom.scale` to hold that size while the ground raster is rebuilt per region.
+
+**Event building (the destination).** The university hosting the event, front-on and wide, in the manner of a 16-bit RPG gym:
 
 **Event building (the destination).** A front-on building on a terrain plinth, in the manner of a gym from a 16-bit RPG:
 
@@ -39,7 +48,7 @@ Two sprite families carry the map's story. Both are drawn on the pixel grid, nev
 - **Walls**: two-tone — light face `--map-ice`-light on the front, one step darker on the side, so the volume reads without shading tricks. Never the same tone as the plinth.
 - **Roof**: the building's accent colour, with a horizontal crown and 1–3 emblem bands. Depth comes from a second roof plane one shade darker.
 - **Entry**: an arch or door in lit cream (`--map-sand` toward white). This is the brightest point of the sprite and doubles as the "you are going here" cue.
-- **Windows**: 1–2px dots or 3 × 4 panes in lit cream when the event is assigned, dark navy when `locked`.
+- **Windows**: 3 × 3 sand panes when the event is assigned, ink when `locked`.
 - **Emblem**: a circular medallion centred on the roof or above the door, in the league's colour. It is the one place a second accent colour is allowed.
 - **Style**: the same anatomy renders in any of nine architectural languages — Original, Art Deco, Art Nouveau, Greco-Roman, Neo-Andean, Moorish, Rumah Gadang, Shoin-zukuri, Victorian. Assign a style per event (or per league) so a map of many events does not repeat one silhouette.
 - **Label**: the event name under the plinth in `--font-display` at 8px, uppercase, `--mlh-black` on the plinth tone, truncated to 18 characters.

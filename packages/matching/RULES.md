@@ -61,8 +61,8 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 
 | # | Rule | Tag | Status |
 |---|---|---|---|
-| 3.1 | When `drivingRequired`, a **coaCh** must have a driver's license. Event Staff are exempt. | HARD | ✅ |
-| 3.2 | If a driving-required event ends up with only unlicensed Event Staff, flag `no_driver`. | FLAG | ✅ |
+| 3.1 | Driver's licenses aren't recorded, so driving **never rules anyone out**. | — | ✅ (replaces the license requirement) |
+| 3.2 | Driving-required events get flag `no_driver` ("confirm who will drive") unless someone assigned has a license on record. | FLAG | ✅ |
 | 3.3 | Age: ignored for now. | — | ✅ |
 | 3.4 | Language match is a **boost** only (e.g. French in Quebec/Montreal). Spain-based events get a stronger Spanish boost. | SCORE | ✅ |
 | 3.5 | Hardware expertise request → boost for coaChes whose `skills` include `"hardware"`. | SCORE | ✅ |
@@ -103,7 +103,7 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 
 | # | Rule | Tag | Status |
 |---|---|---|---|
-| 6.1 | Gemini handles soft judgements, ranks **eligible** candidates, and writes plain-language explanations. It never sees or changes HARD results. | — | ✅ |
+| 6.1 | Gemini handles soft judgments, ranks **eligible** candidates, and writes plain-language explanations. It never sees or changes HARD results. | — | ✅ |
 | 6.2 | Gemini config comes from env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_BASE_URL`. | — | ✅ |
 | 6.3 | A deterministic score (allocation, travel, eligibility) drives the solver. Gemini re-ranks each event's top candidates and can adjust a score by at most ±0.15. | SOLVER | ✅ |
 | 6.4 | Default weights: allocation 0.30, travel 0.35, eligibility 0.35. Admins can configure them. | SCORE | ✅ |
@@ -117,21 +117,24 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 
 Choices made while building the engine that the interview didn't cover. Each is one setting or line to change.
 
-1. **Training stage not recorded:** anyone with completed events in Zoho is treated as fully trained; anyone with none is treated as new.
-2. **Driver's licence not recorded** (`null`): treated as no licence for driving-required events.
-3. **"Home by" day:** the time applies on Sunday, or on Monday if the coaCh ticked Monday.
+1. ✅ **Training stage not recorded:** anyone with completed events in Zoho is treated as fully trained; anyone with none needs training first (confirmed).
+2. ✅ **Driver's license:** replaced by rule 3.1/3.2 (flag, not a filter).
+3. ✅ **"Home by" day:** the time applies on Sunday, or on Monday if the coaCh ticked Monday. (confirmed)
 4. **Score sizes:**
    - language +0.10 (Spanish in Spain +0.20), hardware +0.10, organizer request +0.15, asked for the event +0.10, coaCh-on-call +0.05, wants to train +0.10 (trainers only)
    - back-to-back weekend −0.10
    - Event Staff ×0.85 unless they asked for the event
    - pairing a confident coaCh with a newer one +0.10
-5. **Arrival timing:** full marks if the coaCh can leave after 5 PM on the travel day and still reach the venue (ground transfer + 30 min buffer) by the organizer arrival time; sliding down to half marks for a 6 AM departure; low if they'd need to leave the day before the travel day.
-6. **Member events that aren't Fri–Sun or Sat–Sun** are flagged for manual allocation.
+5. ✅ **Arrival timing:** full marks if the coaCh can leave after 5 PM on the travel day and still reach the venue (ground transfer + 30 min buffer) by the organizer arrival time; sliding down to half marks for a 6 AM departure; low if they'd need to leave the day before the travel day. (confirmed)
+6. ✅ **Member events that aren't Fri–Sun or Sat–Sun** are flagged for manual allocation. (confirmed)
 7. **Training suggestions:** up to 2 per trainee, preferring 150–450-attendee events and easier travel.
 8. **Solo events** don't mark a lead (the lead rule applies to 2-person events).
 9. **Travel data is mocked:** flight time comes from the distance between airports, with a 45-minute ground transfer. Airports not in the table get a neutral travel score.
 
 ## Open questions
 
-1. Is `trainingProgress` (0–100) replaced by `completedTrainingStage`, or does it mean something else?
-2. Gemini API format: is "Gemini 4 Carbon" served at a standard Gemini `generateContent` endpoint or through an internal gateway?
+1. Is `trainingProgress` (0–100) replaced by `completedTrainingStage`, or does it mean something else? (for Ro)
+2. **Hardware requests** (3.5): hardware is "imperative" for events that ask for it. Choose between (a) strictly required, (b) required whenever possible, with a flag when no hardware coaCh is available (recommended), or (c) a much bigger boost. Until decided: +0.10 boost.
+3. Assumptions 4 (other boost sizes), 7, 8 and 9 above are not yet confirmed.
+
+Resolved: Gemini 4 Carbon uses the Gemini Interactions API (see `src/llm/client.ts`).

@@ -2,6 +2,7 @@ import type {
   Achievement,
   CoachAppState,
   CoachProfile,
+  EventPackStatus,
   StaffingRecord,
   ZohoCoachProfile,
 } from "@coach-quest/shared";
@@ -57,6 +58,12 @@ export interface ZohoAssignmentRow {
   Hotel_Address_City?: ZohoValue;
   Hotel_Address_Region?: ZohoValue;
   Hotel_Address_Country?: ZohoValue;
+  /** Set by the API from the allocation import, when that month has the event. */
+  Event_City?: ZohoValue;
+  Event_Country?: ZohoValue;
+  Event_Lat?: ZohoValue;
+  Event_Pack_Status?: ZohoValue;
+  Event_Lng?: ZohoValue;
   ID: string;
   Type?: ZohoValue;
   Lead?: ZohoValue;
@@ -88,6 +95,16 @@ const lookupLabel = (v: unknown): string => {
   if (!v || typeof v !== "object") return str(v as ZohoValue);
   const record = v as { zc_display_value?: unknown; Name?: unknown; semester_identifier?: unknown };
   return str(record.zc_display_value as ZohoValue) || str(record.Name as ZohoValue) || str(record.semester_identifier as ZohoValue);
+};
+
+/** Allocation import coordinates, when they are real ones rather than the 0/0 stub. */
+const coordinates = (lat: ZohoValue, lng: ZohoValue): { lat: number; lon: number } | null => {
+  const latitude = num(lat);
+  const longitude = num(lng);
+  if (latitude === null || longitude === null) return null;
+  if (latitude === 0 && longitude === 0) return null;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return { lat: latitude, lon: longitude };
 };
 
 const num = (v: ZohoValue): number | null => {
@@ -126,6 +143,23 @@ export function ageFromDateOfBirth(raw: ZohoValue, now = new Date()): number | n
   return age >= 0 && age < 120 ? age : null;
 }
 
+const PACK_STATUSES: Record<string, EventPackStatus> = {
+  "not started": "not_started",
+  "not_started": "not_started",
+  packing: "packing",
+  "being packed": "packing",
+  shipped: "shipped",
+  "in transit": "in_transit",
+  "in_transit": "in_transit",
+  delivered: "delivered",
+};
+
+/** The event pack's status as the allocation import spells it, or undefined when it has none. */
+function eventPackStatus(value: ZohoValue | undefined): EventPackStatus | undefined {
+  const key = str(value).trim().toLowerCase();
+  return PACK_STATUSES[key];
+}
+
 export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] {
   return rows
     .map<StaffingRecord | null>((row) => {
@@ -146,10 +180,13 @@ export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] 
         lead: bool(row.Lead),
         partners: (row.Events?.Event_Specifics_List ?? []).map((partner) => partner.Name).filter(Boolean),
         eventLocation: {
-          city: str(row.Hotel_Address_City),
+          // The event's own city beats the hotel's when the allocation import has it.
+          city: str(row.Event_City) || str(row.Hotel_Address_City),
           region: str(row.Hotel_Address_Region),
-          country: str(row.Hotel_Address_Country),
+          country: str(row.Event_Country) || str(row.Hotel_Address_Country),
         },
+        eventCoordinates: coordinates(row.Event_Lat, row.Event_Lng),
+        eventPack: eventPackStatus(row.Event_Pack_Status),
       };
     })
     .filter((record): record is StaffingRecord => record !== null)

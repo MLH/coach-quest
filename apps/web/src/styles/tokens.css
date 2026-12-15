@@ -33,8 +33,13 @@
   /* Overworld, matched to the reference art: flat saturated ocean, grass with a
      tan cliff band, sand and ice biomes, and dark pixel foliage. No gradients. */
   --map-ocean: #4a6cd4;
-  --map-land: #4caf3f;
-  --map-land-dark: #3f9c34;
+  --map-land: #7cc46a;
+  --map-land-dark: #5aa84f;
+  --map-land-light: #96d383;
+  --map-canopy: #2f7d3f;
+  --map-canopy-light: #4f9c52;
+  --map-rock: #c98d4a;
+  --map-rock-dark: #a06c33;
   --map-cliff: #c8873f;
   --map-cliff-dark: #8a5a2b;
   --map-sand: #e8d59a;
@@ -45,6 +50,18 @@
   --map-snow-cap: #f4f8fb;
   --map-pin: var(--mlh-yellow);
   --map-pin-mine: var(--mlh-white);
+
+  /* Sprite kit: the buildings, the aircraft and the milestones. They follow the
+     terrain's own rules — flat fills, an edge one step darker in the same hue
+     instead of a black outline, a soft shadow underneath — so a sprite sits in
+     the ground rather than on top of it as a sticker. */
+  --map-sprite-cream: #f7f0dd;
+  --map-sprite-cream-dark: #d6c5a2;
+  --map-sprite-roof: #d4653f;
+  --map-sprite-roof-dark: #a4462b;
+  --map-sprite-ink: #35414a;
+  --map-sprite-card: #c98d4a;
+  --map-sprite-card-dark: #a06c33;
 
   --node-locked: var(--mlh-grey-50);
   --node-available: var(--mlh-yellow);
