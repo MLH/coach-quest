@@ -197,3 +197,25 @@ pin — it never invents a position.
 The gap to close before the route draws itself: Zoho assignments carry an event
 identifier and dates but no coordinates, so event pins need a location source (the
 event record's latitude/longitude, or a lookup by event identifier).
+
+## The journey and the event pack
+
+The map draws two roads per assignment. The coaCh's road runs from their home to the
+venue and carries the milestones they and MLH close — travel approval and allocation
+approval belong to MLH, the pre-event call, printed checklist and sponsor activations
+belong to the coaCh. T-shirts, MLHer cartoons and paired-coaCh reminders are not on it:
+they are not work either party closes for a single event.
+
+Equipment does not travel with the coaCh. The event pack ships from the MLH store to the
+venue on its own road, and its status (`not_started`, `packing`, `shipped`, `in_transit`,
+`delivered`) is read from the allocation import as `Event_Pack_Status` and attached to the
+assignment by the API. An assignment whose import has no status reads as not started
+rather than pretending the box is moving.
+
+## The public demo link
+
+`?t=keyboard-koala-demo-quest-link` signs in as **Keyboard Koala**, an invented coaCh, as a
+Full Time MLHer so the directory and the map are both visible. It is served from
+`apps/api/src/demo.mjs` and never reads `data/`: the profile, the assignments and the
+event pack's status are all synthetic, so the link can be handed to anyone without
+exposing a real person. It also works on a deployment whose sync has never run.

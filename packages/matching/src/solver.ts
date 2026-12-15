@@ -101,6 +101,11 @@ export async function runAllocation(input: AllocationRunInput, deps: AllocationD
     booked.get(p.id)!.set(info.friday!, info.event.id);
     monthCount.set(p.id, (monthCount.get(p.id) ?? 0) + 1);
   };
+  for (const c of input.commitments ?? []) {
+    if (!booked.has(c.coachId)) booked.set(c.coachId, new Map());
+    booked.get(c.coachId)!.set(c.friday, c.eventId);
+    monthCount.set(c.coachId, (monthCount.get(c.coachId) ?? 0) + 1);
+  }
   const unbook = (p: Person, info: EventInfo) => {
     booked.get(p.id)?.delete(info.friday!);
     monthCount.set(p.id, (monthCount.get(p.id) ?? 1) - 1);

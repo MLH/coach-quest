@@ -52,7 +52,9 @@ export function interactionText(data: InteractionResponse): string {
  * The key goes in the `x-goog-api-key` header, never in the URL.
  */
 export function createGeminiClient(config: GeminiConfig): LlmClient {
-  const url = `${config.baseUrl.replace(/\/+$/, "")}/interactions`;
+  let baseUrlEnd = config.baseUrl.length;
+  while (baseUrlEnd > 0 && config.baseUrl[baseUrlEnd - 1] === "/") baseUrlEnd -= 1;
+  const url = `${config.baseUrl.slice(0, baseUrlEnd)}/interactions`;
   const model = config.model.startsWith("models/") ? config.model : `models/${config.model}`;
   return {
     async complete(prompt, opts = {}) {

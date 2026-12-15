@@ -46,11 +46,11 @@ export function CoachProfilePage({
           onSelect={onSelectCoach}
           source={source}
           generatedAt={generatedAt}
-          nav={<RailNav view={view} onChange={onView} />}
+          nav={<RailNav view={view} onChange={onView} showAllocation={directory !== null} />}
         />
       ) : (
         <aside className="rail">
-          <RailNav view={view} onChange={onView} />
+          <RailNav view={view} onChange={onView} showAllocation={directory !== null} />
           <div>
             <p className="rail__title">COACH QUEST</p>
             <p className="rail__meta">{coach.zoho.displayName}</p>

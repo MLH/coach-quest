@@ -2,6 +2,7 @@ import type {
   Achievement,
   CoachAppState,
   CoachProfile,
+  EventPackStatus,
   StaffingRecord,
   ZohoCoachProfile,
 } from "@coach-quest/shared";
@@ -61,6 +62,7 @@ export interface ZohoAssignmentRow {
   Event_City?: ZohoValue;
   Event_Country?: ZohoValue;
   Event_Lat?: ZohoValue;
+  Event_Pack_Status?: ZohoValue;
   Event_Lng?: ZohoValue;
   ID: string;
   Type?: ZohoValue;
@@ -141,6 +143,23 @@ export function ageFromDateOfBirth(raw: ZohoValue, now = new Date()): number | n
   return age >= 0 && age < 120 ? age : null;
 }
 
+const PACK_STATUSES: Record<string, EventPackStatus> = {
+  "not started": "not_started",
+  "not_started": "not_started",
+  packing: "packing",
+  "being packed": "packing",
+  shipped: "shipped",
+  "in transit": "in_transit",
+  "in_transit": "in_transit",
+  delivered: "delivered",
+};
+
+/** The event pack's status as the allocation import spells it, or undefined when it has none. */
+function eventPackStatus(value: ZohoValue | undefined): EventPackStatus | undefined {
+  const key = str(value).trim().toLowerCase();
+  return PACK_STATUSES[key];
+}
+
 export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] {
   return rows
     .map<StaffingRecord | null>((row) => {
@@ -167,6 +186,7 @@ export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] 
           country: str(row.Event_Country) || str(row.Hotel_Address_Country),
         },
         eventCoordinates: coordinates(row.Event_Lat, row.Event_Lng),
+        eventPack: eventPackStatus(row.Event_Pack_Status),
       };
     })
     .filter((record): record is StaffingRecord => record !== null)

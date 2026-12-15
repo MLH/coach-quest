@@ -1,3 +1,5 @@
+import type { EventPackStatus } from "./journey";
+
 /**
  * Coach profile contract.
  *
@@ -47,6 +49,12 @@ export interface StaffingRecord {
   eventLocation: { city: string; region: string; country: string };
   /** Real latitude/longitude from the allocation import, when it has them. */
   eventCoordinates: { lat: number; lon: number } | null;
+  /**
+   * Where the event pack for this event has got to. Equipment ships from the MLH
+   * store to the venue on its own, so it is tracked here rather than on the
+   * coaCh's checklist.
+   */
+  eventPack?: EventPackStatus;
 }
 
 /** Cartoon art for the card, copied from the Zoho file fields by the sync. */
@@ -153,6 +161,16 @@ export interface CoachAppState {
  * One row of the admin rail. Deliberately narrow: a Full Time MLHer may browse
  * coaChes they staff, and does not need everyone's phone number to do it.
  */
+/**
+ * A coaCh's age as the profile shows it. Exact birthdays are not needed to run an
+ * event, so the card reads "Under 21" for anyone 20 or younger; everyone else has
+ * cleared the threshold and is shown as "21+".
+ */
+export function ageBand(age: number | null): string | null {
+  if (age === null) return null;
+  return age < 21 ? "Under 21" : "21+";
+}
+
 export interface CoachDirectoryEntry {
   id: string;
   displayName: string;
