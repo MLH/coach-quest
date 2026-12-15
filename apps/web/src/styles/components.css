@@ -894,7 +894,7 @@
 }
 
 .map__milestone--done {
-  color: var(--map-canopy-light);
+  color: var(--mlh-green);
 }
 
 @media (prefers-reduced-motion: reduce) {

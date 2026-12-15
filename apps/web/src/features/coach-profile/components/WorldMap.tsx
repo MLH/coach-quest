@@ -505,7 +505,7 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
               {line.nodes.map((node, index) => (
                 <g
                   key={node.key}
-                  transform={`translate(${node.at.x} ${node.at.y}) scale(${spriteScale(zoom.scale)})`}
+                transform={`translate(${node.at.x} ${node.at.y}) scale(${spriteScale(zoom.scale)})`}
                   className={`map__milestone${node.done ? " map__milestone--done" : ""}${
                     !node.done && index === line.done ? " map__milestone--next" : ""
                   }`}
