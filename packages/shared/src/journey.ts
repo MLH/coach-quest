@@ -54,9 +54,9 @@ export interface JourneyTask {
 export const JOURNEY_CHECKLIST: JourneyTask[] = [
   {
     key: "travel_approval",
-    label: "Travel approval",
+    label: "Travel booked",
     owner: "staff",
-    detail: "MLH approves the travel budget for the event.",
+    detail: "Zoho shows the trip booked for this coaCh on this event.",
   },
   {
     key: "allocation_approval",
