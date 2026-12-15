@@ -44,8 +44,10 @@ const cache = new Map();
 async function readJson(name) {
   const path = join(dataDir, name);
   try {
+    // mtime, not length plus a prefix: an edit deep inside the file has to show.
+    const info = await stat(path);
+    const stamp = `${info.mtimeMs}:${info.size}`;
     const body = await readFile(path, "utf8");
-    const stamp = `${body.length}:${body.slice(0, 64)}`;
     const hit = cache.get(name);
     if (hit && hit.stamp === stamp) return hit.value;
     const value = JSON.parse(body);
@@ -97,6 +99,8 @@ function directoryEntries(snapshot) {
       preferredName: str(row.Preferred_Name),
       league: str(row.League),
       assignments: Number(str(row.Number_of_Assignments)) || counts.get(row.ID) || 0,
+      countryCode: str(row.Address_Country_Code),
+      subdivision: str(row.Address_Region),
     }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
