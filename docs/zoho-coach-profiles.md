@@ -47,6 +47,48 @@ Fields the doc lists that Zoho does not track start as `null` — driver's licen
 training progress, workshop and on-call training. The card renders them as unset
 ("Not set"), never as a fabricated `false` or `0`.
 
+## Cartoons
+
+Zoho answers a file field with an API path, not a public URL, and the download needs
+the same OAuth token — so the browser cannot link to Zoho directly and the sync copies
+the files. `collectCartoons` reads `MLHer_Cartoon` (falling back to `MLHer_Cartoon1`),
+plus `Reference_Photo_1..3` as a backup, downloads each into `public/coach-art/`, and
+records the local path in the snapshot's `cartoons` map. The card renders the cartoon,
+falls back to initials, and never shows a broken image: HEIC reference photos are
+skipped because browsers cannot display them. A deployed `apps/api` should upload these
+to object storage instead of the public directory.
+
+### When there is no cartoon
+
+The card falls back in this order: MLH cartoon → the coaCh's own uploaded photo → the
+reference photo Zoho holds → initials. A coaCh can add or replace their photo from the
+avatar panel or the settings card; the cartoon wins when it exists and cannot be
+overridden, because it is Zoho's.
+
+Uploads are validated on the client (`imageFileError`): images only, SVG refused so a
+stored SVG cannot carry script, and a 6MB cap. The file is downscaled to 512px on a
+canvas and kept as a WebP data URL, so it fits in the same local store as the other
+coach-owned fields. Once `apps/api` exists the upload should become a real object-storage
+write with a server-side type check, since a data URL in `localStorage` is a placeholder,
+not a media pipeline.
+
+## Availability
+
+Availability is submitted **in the app**, not read from the Zoho Availability form:
+
+- Each of the next six weekends is a row. The coaCh ticks any of **Fri, Sat, Sun, Mon**,
+  which covers a two-day (Sat–Sun) and a three-day (Fri–Sun) weekend without asking for a
+  separate "type".
+- Each weekend carries a return constraint: **flexible**, or a local **must-be-home-by**
+  time with its time zone (defaulted to the browser zone).
+- Submissions land in `profile.app.availability` and the card shows the nearest open
+  weekend in a NEXT OPEN row. They persist in `localStorage` with the other coach-owned
+  fields until `apps/api` stores them.
+
+Writing submissions back into Zoho's Availability form is a deliberate follow-up rather
+than something this PR guesses at: it needs a decision on whether the app stays the
+source of truth or Zoho keeps it, and Creator writes need write scopes.
+
 ## Gamification is seeded, not synced
 
 `seedExperience` = 150 XP per event + 100 per lead + 300 senior bonus;

@@ -55,6 +55,7 @@ export function buildProfiles(snapshot: ZohoSyncSnapshot, edits: EditsByCoach): 
         staff,
         assignments: assignmentsByStaff.get(staff.ID) ?? [],
         syncedAt: snapshot.generatedAt,
+        cartoon: snapshot.cartoons?.[staff.ID],
       });
       const localEdits = edits[profile.id];
       if (!localEdits) return profile;
@@ -69,10 +70,13 @@ export function buildProfiles(snapshot: ZohoSyncSnapshot, edits: EditsByCoach): 
 }
 
 function syntheticSnapshot(): ZohoSyncSnapshot {
+  const data = buildSyntheticZohoData();
   return {
     generatedAt: new Date().toISOString(),
     reports: { staff: "synthetic", assignments: "synthetic" },
-    ...buildSyntheticZohoData(),
+    cartoons: data.cartoons,
+    staff: data.staff,
+    assignments: data.assignments,
   };
 }
 

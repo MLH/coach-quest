@@ -178,6 +178,8 @@ const partnerRef = (name: string) => {
 export interface SyntheticZohoData {
   staff: ZohoStaffRow[];
   assignments: ZohoAssignmentRow[];
+  /** Stand-ins for the Zoho cartoon uploads, which the real sync downloads. */
+  cartoons: Record<string, { cartoon?: string; reference?: string }>;
 }
 
 export function buildSyntheticZohoData(): SyntheticZohoData {
@@ -211,5 +213,12 @@ export function buildSyntheticZohoData(): SyntheticZohoData {
     });
   });
 
-  return { staff, assignments };
+  return {
+    staff,
+    assignments,
+    cartoons: {
+      "synthetic-1001": { cartoon: "coach-art/sample-mira.svg" },
+      "synthetic-1003": { cartoon: "coach-art/sample-priya.svg" },
+    },
+  };
 }
