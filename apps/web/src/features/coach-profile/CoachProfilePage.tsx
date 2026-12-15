@@ -3,6 +3,7 @@ import type { CoachDirectoryEntry, CoachProfile, CoachProfileEdits } from "@coac
 import { CoachDirectory } from "./components/CoachDirectory";
 import { TrainerCard } from "./components/TrainerCard";
 import { ProfileSettings } from "./components/ProfileSettings";
+import { AllocationsCard } from "./components/AllocationsCard";
 import { AvailabilityCard } from "./components/AvailabilityCard";
 import { formatRelative } from "../../lib/format";
 import { RailNav, type CoachView } from "./components/RailNav";
@@ -76,6 +77,7 @@ export function CoachProfilePage({
             </p>
           </section>
         )}
+        <AllocationsCard profile={coach} />
       </main>
     </div>
   );

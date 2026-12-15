@@ -9,13 +9,12 @@ import {
   staminaBand,
 } from "@coach-quest/shared";
 import { Meter } from "./Meter";
-import { TeamCard } from "./TeamCard";
 import { AvatarPanel } from "./AvatarPanel";
 import { abbreviateEvent, formatDate, formatDateRange, shortLeague } from "../../../lib/format";
 import { skillLabel } from "../../../lib/skills";
 import { daysSummary } from "../../../lib/weekends";
 
-const TEAM_CARDS = 6;
+
 
 function Row({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
   return (
@@ -38,8 +37,7 @@ export function TrainerCard({ profile, onPhoto }: { profile: CoachProfile; onPho
   const klass = coachClass(zoho.metrics.assignments);
   const band = staminaBand(app.stamina);
   const history = zoho.staffingHistory;
-  const featured = history.slice(0, TEAM_CARDS);
-  const past = history.slice(TEAM_CARDS);
+  const past = history.slice(6);
   const earned = app.achievements.filter((badge) => badge.earnedAt);
   const town = [zoho.location.city, zoho.location.region].filter(Boolean).join(", ");
   const calendlyUrl = zoho.calendlySlug ? `https://calendly.com/${zoho.calendlySlug}` : "";
@@ -171,17 +169,6 @@ export function TrainerCard({ profile, onPhoto }: { profile: CoachProfile; onPho
 
         </div>
 
-        <div>
-          {featured.length === 0 ? (
-            <div className="empty">No events staffed yet — the first one fills this card.</div>
-          ) : (
-            <div className="team-grid">
-              {featured.map((record, index) => (
-                <TeamCard key={record.assignmentId} record={record} level={history.length - index} />
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </section>
   );
