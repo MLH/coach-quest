@@ -16,22 +16,36 @@ Audience: humans and coding agents building UI. Follow the **Rules** exactly; us
 10. Copy tone: encouraging, game-like, concise ("Level up!", "Quest accepted"). Never blame the Coach.
 
 ## Inspiration → design language
+(Derived from the reference images: a 16-bit Super Mario World–style world map and a Pokémon Trainer Profile card. Reference images are third-party art and are NOT committed; recreate the *layout and feel* with original assets.)
 
-### World map (Super Mario World / Grand World Map)
-- Overworld of **regions** (continents/leagues) drawn as flat, colorful illustrated landmasses with a sea backdrop (blue tones) and soft decorative details.
-- **Event = level node**: circular marker on the map connected by a dotted/solid **path**. Node states: `locked` (grey), `available` (pulsing yellow), `assigned` (blue), `in-progress` (orange), `cleared` (green with star/check).
-- Coach avatar sits on the current node and **walks the path** to the next assigned event.
-- League priority (1–5) shown as node size or star count; 2-staff events show a double-figure icon.
-- Clicking a node opens a **level card** (event name, dates, city, travel tips, checklist).
-- Map is SVG so nodes are real DOM elements (accessible, focusable, keyboard navigable). Coordinates come from event `lat`/`lng` projected to a stylized equirectangular layout.
+### World map (16-bit overworld)
+Observed traits to reproduce:
+- **Pixel-art, flat top-down with slight 3D depth**: continents are raised plateaus with brown/tan **cliff edges** and a hard shadow below, floating on a flat saturated **ocean blue** (use `--mlh-blue` family; no gradients or waves beyond simple pixel sparkles).
+- **Biomes by region**: grassland green (`--mlh-green`) for most land, sand/tan desert, pale ice-blue/white for polar and northern regions. Decorative pixel trees, hills, mountains, and small clouds fill empty land. Keep decoration low-contrast so nodes stay readable.
+- **Paths**: cream/yellow winding roads (`--mlh-yellow` tinted toward `--mlh-white`) connect nodes within a continent; **dotted white lines** connect continents across sea (flights/travel routes).
+- **Nodes = levels**: small icons on the path. Use a *dot* for a standard event, a *castle/fortress* for high-priority (league 1) or 2-staff 800+ events, a *ship* or *plane* icon for travel-heavy stops. Node states: `locked` (grey), `available` (pulsing yellow), `assigned` (blue), `in-progress` (orange), `cleared` (green + star).
+- Render at a low internal resolution (e.g. 400×240 SVG viewBox / `image-rendering: pixelated`) and scale up with integer steps so edges stay crisp.
+- Coach avatar sprite stands on the current node and **hops along the path** to the next assigned event.
+- Clicking/focusing a node opens a **level card** (event name, dates, city, travel tips, checklist).
+- Map is SVG so nodes are focusable DOM elements (keyboard navigable, ARIA labels). Project event `lat`/`lng` onto a stylized equirectangular layout; keep the continent art as a background layer separate from interactive nodes.
 
-### Coach profile (Pokémon "Trainer Card")
-- Card layout: portrait/avatar top-left, name + title ("Senior Coach"), trainer ID (coach id), **level** (from XP).
-- **Bars**: Experience meter (yellow) and Stamina bar (green) as segmented pixel bars with numeric label.
-- **Badge grid** (purple accents): earned = full color, unearned = silhouette/grey.
-- **Team-style slots**: skills and event preferences as icon chips; Home airport (IATA), Calendly link button, training progress (stages).
-- **Journey tracker**: Availability → Allocated → Travel → Pre-call → Staffing → Completed, shown as a stepper like a badge/gym progress row.
-- Seniority: 10+ events unlocks a gold-bordered "Senior" card frame (`--mlh-yellow` border).
+### Coach profile (Trainer Profile card)
+Observed layout to reproduce (landscape card, ~16:9):
+- **Frame**: thick black rounded outer border (`--mlh-black`, 6–8px) around a cream/off-white panel; panels inside have rounded corners and thin black rules. Cream is `--mlh-white` (do not add a new cream color).
+- **Header banner** (full width, pill/rounded): MLH-branded title "COACH PROFILE" in a heavy geometric rounded sans, with a badge-style emblem at each end (the Poké Ball slots become MLH logo/league emblem).
+- **Left column**: large full-body **avatar/portrait** panel; below it an **"Other"** strip (small sprites/thumbnails) → use for *past events / cleared locations*.
+- **Center info box** (white, rounded, black border): bold uppercase `LABEL:` with right-aligned value rows:
+  NAME · AGE · REGION · HOME AIRPORT/TOWN · CLASS (Rookie / Coach / Senior) · FIRST EVENT · FAVORITE EVENT TYPE · BADGES EARNED. Add LEVEL here.
+- **Right 2×3 grid of team cards** (six slots). Each card: art on the left with a ball-style **league badge** in the corner, name + `Lv.` header with an underline, a small "Met at / first staffed" subline, a **MOVES** list of 4 underlined rows, and an **ITEM** line with icon. Map this to:
+  - card = a staffed event or a featured skill track
+  - `Lv.` = coach level at that event (or event priority)
+  - MOVES (4 rows) = skills (hardware, web, ML, languages…)
+  - ITEM = kit/hardware or shipment item (t-shirts, hardware, cartoon)
+  - ball badge = league badge color
+- Add what the reference lacks: **Experience meter** (yellow) and **Stamina bar** (green) under the avatar or in the info box, a journey stepper, Calendly button, and training progress.
+- Seniority (10+ events): gold (`--mlh-yellow`) outer frame.
+- Typography: card headings are heavy, uppercase, tightly tracked; body labels are uppercase small caps. Use `--font-display` for headings, `--font-body` uppercase for row labels.
+- Responsive: collapse to a single column on narrow screens (avatar → info box → cards).
 
 ## Recipes
 
