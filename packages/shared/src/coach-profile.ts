@@ -142,6 +142,18 @@ export interface CoachAppState {
   updatedAt: string;
 }
 
+/**
+ * One row of the admin rail. Deliberately narrow: a Full Time MLHer may browse
+ * coaChes they staff, and does not need everyone's phone number to do it.
+ */
+export interface CoachDirectoryEntry {
+  id: string;
+  displayName: string;
+  preferredName: string;
+  league: string;
+  assignments: number;
+}
+
 export interface CoachProfile {
   id: string;
   zoho: ZohoCoachProfile;
