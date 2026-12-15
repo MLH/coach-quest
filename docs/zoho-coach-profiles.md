@@ -58,6 +58,20 @@ falls back to initials, and never shows a broken image: HEIC reference photos ar
 skipped because browsers cannot display them. A deployed `apps/api` should upload these
 to object storage instead of the public directory.
 
+### When there is no cartoon
+
+The card falls back in this order: MLH cartoon → the coaCh's own uploaded photo → the
+reference photo Zoho holds → initials. A coaCh can add or replace their photo from the
+avatar panel or the settings card; the cartoon wins when it exists and cannot be
+overridden, because it is Zoho's.
+
+Uploads are validated on the client (`imageFileError`): images only, SVG refused so a
+stored SVG cannot carry script, and a 6MB cap. The file is downscaled to 512px on a
+canvas and kept as a WebP data URL, so it fits in the same local store as the other
+coach-owned fields. Once `apps/api` exists the upload should become a real object-storage
+write with a server-side type check, since a data URL in `localStorage` is a placeholder,
+not a media pipeline.
+
 ## Availability
 
 Availability is submitted **in the app**, not read from the Zoho Availability form:

@@ -10,7 +10,8 @@ import {
 } from "@coach-quest/shared";
 import { Meter } from "./Meter";
 import { TeamCard } from "./TeamCard";
-import { abbreviateEvent, formatDate, formatDateRange, initials, shortLeague } from "../../../lib/format";
+import { AvatarPanel } from "./AvatarPanel";
+import { abbreviateEvent, formatDate, formatDateRange, shortLeague } from "../../../lib/format";
 import { skillLabel } from "../../../lib/skills";
 import { daysSummary } from "../../../lib/weekends";
 
@@ -30,7 +31,7 @@ function yesNo(value: boolean | null): string {
   return value ? "Yes" : "No";
 }
 
-export function TrainerCard({ profile }: { profile: CoachProfile }) {
+export function TrainerCard({ profile, onPhoto }: { profile: CoachProfile; onPhoto: (dataUrl: string | null) => void }) {
   const { zoho, app } = profile;
   const wealth = coachLevel(app.experience);
   const progress = levelProgress(app.experience);
@@ -42,8 +43,6 @@ export function TrainerCard({ profile }: { profile: CoachProfile }) {
   const earned = app.achievements.filter((badge) => badge.earnedAt);
   const town = [zoho.location.city, zoho.location.region].filter(Boolean).join(", ");
   const calendlyUrl = zoho.calendlySlug ? `https://calendly.com/${zoho.calendlySlug}` : "";
-  const artPath = zoho.art.cartoon ?? zoho.art.reference;
-  const artUrl = artPath ? `${import.meta.env.BASE_URL}${artPath.replace(/^\//, "")}` : "";
   const today = new Date().toISOString().slice(0, 10);
   const nextOpen = app.availability
     .filter((entry) => entry.weekendStart >= today && entry.days.length > 0)
@@ -59,18 +58,7 @@ export function TrainerCard({ profile }: { profile: CoachProfile }) {
 
       <div className="trainer__body">
         <div>
-          <div className="avatar-panel">
-            <div>
-              {artUrl ? (
-                <img className="avatar-panel__photo" src={artUrl} alt={`${zoho.displayName} cartoon`} />
-              ) : (
-                <p className="avatar-panel__initials" aria-hidden>
-                  {initials(zoho.displayName)}
-                </p>
-              )}
-              <p className="avatar-panel__class">Lv {wealth}</p>
-            </div>
-          </div>
+          <AvatarPanel profile={profile} onPhoto={onPhoto} />
 
           <div className="meter-stack">
             <Meter

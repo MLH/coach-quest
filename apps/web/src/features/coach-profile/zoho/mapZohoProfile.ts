@@ -178,6 +178,7 @@ export function seedAppState(zoho: ZohoCoachProfile): CoachAppState {
     workshopTrained: null,
     coachOnCallTrained: null,
     availability: [],
+    photo: null,
     experience: seedExperience(zoho),
     stamina: seedStamina(zoho),
     achievements: deriveAchievements(zoho),

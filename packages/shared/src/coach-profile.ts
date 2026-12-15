@@ -119,6 +119,11 @@ export interface CoachAppState {
   coachOnCallTrained: boolean | null;
   /* Availability the coaCh submits each month */
   availability: AvailabilitySubmission[];
+  /**
+   * A photo the coaCh uploaded, as a downscaled data URL. Only used when Zoho has
+   * no cartoon, since the cartoon is the card's art.
+   */
+  photo: string | null;
   /* Gamification */
   experience: number;
   stamina: number;
@@ -143,5 +148,5 @@ export interface CoachProfileSnapshot {
  * or is derived, so it cannot be edited by construction rather than by convention.
  */
 export type CoachProfileEdits = Partial<
-  Pick<CoachAppState, "skills" | "eventPreferences" | "hasDriversLicense" | "availability">
+  Pick<CoachAppState, "skills" | "eventPreferences" | "hasDriversLicense" | "availability" | "photo">
 >;

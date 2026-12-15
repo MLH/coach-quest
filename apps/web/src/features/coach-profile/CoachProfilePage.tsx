@@ -44,7 +44,7 @@ export function CoachProfilePage({ coaches, source, generatedAt, onUpdateCoach }
         generatedAt={generatedAt}
       />
       <main className="main">
-        <TrainerCard profile={coach} />
+        <TrainerCard profile={coach} onPhoto={(photo) => onUpdateCoach(coach.id, { photo })} />
         <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
         <ProfileSettings profile={coach} leagueOptions={leagueOptions} onSave={onUpdateCoach} />
       </main>
