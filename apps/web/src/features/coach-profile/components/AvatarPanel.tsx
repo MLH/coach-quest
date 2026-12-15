@@ -25,7 +25,9 @@ export function AvatarPanel({ profile, onPhoto }: AvatarPanelProps) {
   const { cartoon } = profile.zoho.art;
   const photo = profile.app.photo;
   const base = import.meta.env.BASE_URL;
-  const src = cartoon ? `${base}${cartoon}` : photo ?? `${base}${FALLBACK_PHOTO}`;
+  /** Session profiles carry an API URL for their art; only the review build uses files. */
+  const art = (path: string) => (/^(?:https?:)?\//.test(path) ? path : `${base}${path}`);
+  const src = cartoon ? art(cartoon) : photo ?? art(FALLBACK_PHOTO);
   const source = cartoon ? "cartoon" : photo ? "photo" : "fallback";
 
   const pick = async (file: File | undefined) => {
