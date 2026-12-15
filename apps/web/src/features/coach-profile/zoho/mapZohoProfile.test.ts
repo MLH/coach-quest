@@ -264,6 +264,29 @@ describe("event location for the map", () => {
     expect(stub.zoho.staffingHistory[0].eventCoordinates).toBeNull();
   });
 
+  it("reads whether Zoho has the trip arranged", () => {
+    const booked = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Travel_Confirmation: "Travel Booked" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(booked.zoho.staffingHistory[0].travelBooked).toBe(true);
+
+    const driving = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Travel_Details: "Driving to the event" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(driving.zoho.staffingHistory[0].travelBooked).toBe(true);
+
+    const none = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Travel_Details: "No travel" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(none.zoho.staffingHistory[0].travelBooked).toBe(false);
+  });
+
   it("carries the event pack's status, and leaves it unset when the import has none", () => {
     const moving = buildProfile({
       staff: mira,
