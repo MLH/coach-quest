@@ -30,6 +30,14 @@
   --color-badge: var(--mlh-purple);
 
   /* Map node states */
+  /* Overworld: saturated ocean, grass land, polar ice — no gradients. */
+  --map-ocean: var(--mlh-blue);
+  --map-land: var(--mlh-green);
+  --map-ice: var(--mlh-grey-10);
+  --map-cliff: #2b8f74;
+  --map-pin: var(--mlh-yellow);
+  --map-pin-mine: var(--mlh-white);
+
   --node-locked: var(--mlh-grey-50);
   --node-available: var(--mlh-yellow);
   --node-assigned: var(--mlh-blue);

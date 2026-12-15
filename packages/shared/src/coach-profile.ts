@@ -152,6 +152,10 @@ export interface CoachDirectoryEntry {
   preferredName: string;
   league: string;
   assignments: number;
+  /** ISO country code, for placing their pin on the map. */
+  countryCode: string;
+  /** US state or Canadian province, when the record has one. */
+  subdivision: string;
 }
 
 export interface CoachProfile {

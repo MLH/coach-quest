@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import { useCoachProfiles } from "./features/coach-profile/data/useCoachProfiles";
 import { CoachProfilePage } from "./features/coach-profile/CoachProfilePage";
+import { CoachMapPage } from "./features/coach-profile/CoachMapPage";
+import type { CoachView } from "./features/coach-profile/components/RailNav";
 
 function Locked({ message }: { message?: string | null }) {
   return (
@@ -22,9 +25,25 @@ function Locked({ message }: { message?: string | null }) {
   );
 }
 
+function viewFromHash(): CoachView {
+  return window.location.hash.replace("#", "") === "map" ? "map" : "profile";
+}
+
 export default function App() {
   const { status, coach, directory, role, source, generatedAt, error, ownId, selectCoach, updateCoach } =
     useCoachProfiles();
+  const [view, setView] = useState<CoachView>(viewFromHash);
+
+  useEffect(() => {
+    const sync = () => setView(viewFromHash());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  const goTo = (next: CoachView) => {
+    setView(next);
+    window.location.hash = next === "map" ? "map" : "profile";
+  };
 
   if (status === "loading") {
     return <p className="p-10 text-center text-sm text-ink-muted">Loading your coaCh profile…</p>;
@@ -52,6 +71,24 @@ export default function App() {
     );
   }
 
+  if (view === "map") {
+    return (
+      <CoachMapPage
+        coach={coach}
+        directory={role === "admin" ? (directory ?? []) : null}
+        ownId={ownId}
+        source={source}
+        generatedAt={generatedAt}
+        view={view}
+        onView={goTo}
+        onSelectCoach={(id) => {
+          selectCoach(id);
+          goTo("profile");
+        }}
+      />
+    );
+  }
+
   return (
     <CoachProfilePage
       coach={coach}
@@ -59,6 +96,8 @@ export default function App() {
       ownId={ownId}
       source={source}
       generatedAt={generatedAt}
+      view={view}
+      onView={goTo}
       onSelectCoach={selectCoach}
       onUpdateCoach={updateCoach}
     />
