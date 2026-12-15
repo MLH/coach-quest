@@ -14,6 +14,8 @@ import {
   type Decisions,
 } from "./campaign";
 import { Celebration } from "./components/Celebration";
+import { MascotCompanion } from "./components/MascotCompanion";
+import { missionGuidePrompt } from "./mascots";
 import {
   AlertTriangleIcon,
   CalendarIcon,
@@ -21,6 +23,7 @@ import {
   ChevronIcon,
   EditIcon,
   MapPinIcon,
+  NoteIcon,
   RocketIcon,
   RotateCcwIcon,
   SparklesIcon,
@@ -30,7 +33,7 @@ import {
 import { ProgressRing, XpBar } from "./components/ProgressRing";
 import { prefersReducedMotion, sounds } from "./sound";
 import { CSV_TEMPLATE, parseEventsCsv, type CsvRowError } from "./csv";
-import { DEMO_MONTH, coachesForMonth, demoCoaches, demoEvents, eventsForMonth } from "./syntheticMonth";
+import { DEMO_LEAGUE_NOTES, DEMO_MONTH, coachesForMonth, demoCoaches, demoEvents, eventsForMonth } from "./syntheticMonth";
 
 const BLOCKING_FLAGS = new Set(["unstaffed", "understaffed", "tie_needs_admin", "training_conflict", "staff_count_mismatch"]);
 const RUN_DATE = "2026-12-07";
@@ -155,6 +158,7 @@ function tieOptionLabel(
 export function MissionControlPage({ view, onView }: { view: CoachView; onView: (view: CoachView) => void }) {
   const [month, setMonth] = useState(DEMO_MONTH);
   const [events, setEvents] = useState(demoEvents);
+  const [leagueNotes, setLeagueNotes] = useState<Record<string, string>>(DEMO_LEAGUE_NOTES);
   const [importOpen, setImportOpen] = useState(false);
   const [importMonth, setImportMonth] = useState(DEMO_MONTH);
   const [csvErrors, setCsvErrors] = useState<CsvRowError[]>([]);
@@ -389,6 +393,9 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
       setCsvErrors(imported.errors);
       if (imported.events.length) {
         setEvents((current) => [...current, ...imported.events]);
+        if (Object.keys(imported.notes).length) {
+          setLeagueNotes((current) => ({ ...current, ...imported.notes }));
+        }
         setResult(null);
         setDecisions({});
         showBanner({
@@ -417,6 +424,17 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
   const currentStage = !events.length ? 1 : !result ? 2 : allApproved ? 4 : 3;
   const reduced = prefersReducedMotion();
   const monthLabel = formatMonthLabel(month);
+  const guide = missionGuidePrompt({
+    eventsCount: events.length,
+    hasResult: Boolean(result),
+    readyCount,
+    attentionCount,
+    approvedCount,
+    totalCount: progress.total,
+    tieCount: result?.ties.length ?? 0,
+    levelTitle: level.title,
+    recentBannerKind: banner?.kind ?? null,
+  });
 
   const steps = [
     {
@@ -611,7 +629,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
               </div>
               <p className="mc-hint">
                 Required columns: name, start_date, end_date. Optional: city, country, airport, attendees, league_priority,
-                timezone, training_type.
+                timezone, training_type, league_note.
               </p>
               {csvErrors.length ? (
                 <ul className="flags">
@@ -624,6 +642,8 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
               ) : null}
             </div>
           ) : null}
+
+          <MascotCompanion variant="guide" mood={guide.mood} message={guide.message} collapsible />
 
           {banner ? (
             <p
@@ -715,6 +735,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                       key={proposal.eventId}
                       proposal={proposal}
                       event={event}
+                      leagueNote={leagueNotes[event.id]}
                       coaches={monthCoaches}
                       approved={false}
                       onApprove={() => approve(proposal.eventId)}
@@ -789,6 +810,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                       key={proposal.eventId}
                       proposal={proposal}
                       event={event}
+                      leagueNote={leagueNotes[event.id]}
                       coaches={monthCoaches}
                       approved={decisions[proposal.eventId]?.status === "approved"}
                       onApprove={() => approve(proposal.eventId)}
@@ -848,6 +870,7 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
                         key={proposal.eventId}
                         proposal={proposal}
                         event={event}
+                        leagueNote={leagueNotes[event.id]}
                         coaches={monthCoaches}
                         approved
                         onApprove={() => approve(proposal.eventId)}
@@ -919,9 +942,31 @@ function ScoreBar({ label, weight, value }: { label: string; weight: number; val
   );
 }
 
+function LeagueNoteIcon({ eventName, note }: { eventName: string; note: string }) {
+  const [pinned, setPinned] = useState(false);
+  return (
+    <span className={`note-trigger${pinned ? " note-trigger--open" : ""}`}>
+      <button
+        type="button"
+        className="note-icon"
+        aria-label={`HCMS league note for ${eventName}: ${note}`}
+        aria-expanded={pinned}
+        onClick={() => setPinned((open) => !open)}
+      >
+        <NoteIcon />
+      </button>
+      <span className="note-popover" role="tooltip">
+        <span className="note-popover__label">League note · HCMS</span>
+        <span className="note-popover__body">{note}</span>
+      </span>
+    </span>
+  );
+}
+
 function MissionCard({
   proposal,
   event,
+  leagueNote,
   coaches,
   approved,
   onApprove,
@@ -929,6 +974,7 @@ function MissionCard({
   onAdjust,
 }: {
   proposal: EventProposal;
+  leagueNote?: string;
   coaches: AllocationCoach[];
   event: {
     id: string;
@@ -966,7 +1012,10 @@ function MissionCard({
       <header className="mission__head">
         <span className={`planet planet--${state}`} aria-hidden="true" />
         <div className="mission__id">
-          <h3 className="mission__name">{event.name}</h3>
+          <div className="mission__name-row">
+            <h3 className="mission__name">{event.name}</h3>
+            {leagueNote ? <LeagueNoteIcon eventName={event.name} note={leagueNote} /> : null}
+          </div>
           <p className="mission__meta">
             <span className="mission__meta-item">
               <CalendarIcon />

@@ -10,6 +10,15 @@ import type { AllocationCoach, MlhEvent } from "@coach-quest/shared";
 
 export const DEMO_MONTH = "2027-01";
 
+/** Sample HCMS league notes shown on hover over a small card icon. */
+export const DEMO_LEAGUE_NOTES: Record<string, string> = {
+  "m-1": "Hardware-centric coaCh preferred — hardware lab track running all weekend.",
+  "m-3": "Do not book as training event — large partner showcase needs experienced staff.",
+  "m-10": "Do not book travel — confirm organizer funding before ticketing.",
+  "m-11": "Do not book travel yet — local or commuter coaCh preferred.",
+  "m-6": "Hardware-centric coaCh preferred — robotics hardware prizes on site.",
+};
+
 const availability = (weekends: string[], days: ("fri" | "sat" | "sun")[] = ["fri", "sat", "sun"]) =>
   weekends.map((weekendStart) => ({
     weekendStart,

@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { activeMascot, missionGuidePrompt } from "./mascots";
+
+describe("activeMascot", () => {
+  it("returns Keyboard Koala for the 2027 season and falls back safely", () => {
+    expect(activeMascot("2027").name).toBe("Keyboard Koala");
+    expect(activeMascot("2099").id).toBe("keyboard-koala");
+  });
+});
+
+describe("missionGuidePrompt", () => {
+  it("guides the admin before allocations run", () => {
+    const res = missionGuidePrompt({
+      eventsCount: 11,
+      hasResult: false,
+      readyCount: 0,
+      attentionCount: 0,
+      approvedCount: 0,
+      totalCount: 0,
+      tieCount: 0,
+      levelTitle: "Cadet",
+    });
+    expect(res.mood).toBe("guide");
+    expect(res.message).toContain("Generate Assignments");
+  });
+
+  it("encourages quick wins when ready missions are available", () => {
+    const res = missionGuidePrompt({
+      eventsCount: 11,
+      hasResult: true,
+      readyCount: 5,
+      attentionCount: 6,
+      approvedCount: 0,
+      totalCount: 11,
+      tieCount: 1,
+      levelTitle: "Cadet",
+    });
+    expect(res.mood).toBe("encourage");
+    expect(res.message).toContain("Approve All 5 Ready");
+  });
+
+  it("nudges on unresolved ties once quick wins are cleared", () => {
+    const res = missionGuidePrompt({
+      eventsCount: 11,
+      hasResult: true,
+      readyCount: 0,
+      attentionCount: 5,
+      approvedCount: 6,
+      totalCount: 11,
+      tieCount: 1,
+      levelTitle: "Strategist",
+    });
+    expect(res.mood).toBe("nudge");
+    expect(res.message).toContain("same coaCh");
+  });
+
+  it("celebrates when all missions are approved", () => {
+    const res = missionGuidePrompt({
+      eventsCount: 11,
+      hasResult: true,
+      readyCount: 0,
+      attentionCount: 0,
+      approvedCount: 11,
+      totalCount: 11,
+      tieCount: 0,
+      levelTitle: "Mission Lead",
+    });
+    expect(res.mood).toBe("celebrate");
+    expect(res.message).toContain("Launch Missions");
+  });
+});

@@ -1,4 +1,5 @@
 import type { Achievement, CampaignSummary } from "../campaign";
+import { MascotCompanion } from "./MascotCompanion";
 
 const CONFETTI = Array.from({ length: 42 }, (_, index) => ({
   left: (index * 37) % 100,
@@ -37,9 +38,15 @@ export function Celebration({ summary, achievements, onClose }: CelebrationProps
       <div className="celebration__panel">
         <p className="celebration__eyebrow">MONTH COMPLETE</p>
         <h2 className="celebration__title">CAMPAIGN CLEARED!</h2>
-        <div className="celebration__trophy" aria-hidden="true">
-          🏆
-        </div>
+        <MascotCompanion
+          variant="celebrate"
+          mood="celebrate"
+          message={
+            summary.eventsStaffed === summary.eventsTotal
+              ? `All ${summary.eventsTotal} missions staffed and locked in — awesome work!`
+              : `${summary.eventsTotal}/${summary.eventsTotal} missions cleared! Keep an eye on the open spots in Needs Attention.`
+          }
+        />
 
         <dl className="celebration__stats">
           <div>
