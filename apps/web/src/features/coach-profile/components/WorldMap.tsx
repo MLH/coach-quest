@@ -146,9 +146,27 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
         aria-label={`World map, ${REGIONS.find((entry) => entry.key === region)?.label ?? "World"} view`}
       >
         <defs>
-          <pattern id="map-grass" width="9" height="9" patternUnits="userSpaceOnUse">
-            <rect width="9" height="9" fill="var(--map-land)" />
-            <path d="M9 0H0V9" fill="none" stroke="var(--map-land-dark)" strokeWidth="0.7" />
+          {/* Terrain texture: a mottled tile rather than a grid, so land reads as
+              ground with vegetation instead of graph paper. */}
+          <pattern id="map-grass" width="26" height="26" patternUnits="userSpaceOnUse">
+            <rect width="26" height="26" fill="var(--map-land)" />
+            <rect x="3" y="4" width="9" height="7" rx="3" fill="var(--map-land-light)" opacity="0.7" />
+            <rect x="15" y="14" width="8" height="6" rx="3" fill="var(--map-land-dark)" opacity="0.35" />
+            <rect x="5" y="17" width="4" height="3" rx="1.5" fill="var(--map-land-light)" opacity="0.5" />
+            <rect x="19" y="4" width="3" height="2" rx="1" fill="var(--map-land-dark)" opacity="0.4" />
+            <rect x="11" y="9" width="2" height="2" fill="var(--map-land-dark)" opacity="0.5" />
+            <rect x="21" y="21" width="2" height="2" fill="var(--map-land-light)" opacity="0.6" />
+          </pattern>
+          <pattern id="map-sand-texture" width="18" height="18" patternUnits="userSpaceOnUse">
+            <rect width="18" height="18" fill="var(--map-sand)" />
+            <rect x="2" y="3" width="5" height="4" rx="2" fill="var(--map-cliff)" opacity="0.35" />
+            <rect x="11" y="11" width="4" height="3" rx="1.5" fill="var(--map-cliff-dark)" opacity="0.25" />
+            <rect x="7" y="13" width="2" height="2" fill="var(--map-cliff)" opacity="0.4" />
+          </pattern>
+          <pattern id="map-ice-texture" width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect width="20" height="20" fill="var(--map-ice)" />
+            <rect x="3" y="6" width="6" height="4" rx="2" fill="var(--mlh-white)" opacity="0.8" />
+            <rect x="13" y="14" width="4" height="3" rx="1.5" fill="var(--mlh-grey-25)" opacity="0.5" />
           </pattern>
           <clipPath id="map-land-clip">
             <path d={LAND_PATH} />
@@ -197,14 +215,14 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
                     return `${point.x} ${point.y}`;
                   })
                   .join(" ")}
-                fill="var(--map-sand)"
+                fill="url(#map-sand-texture)"
                 stroke="var(--map-sand)"
                 strokeWidth="4"
                 strokeLinejoin="round"
               />
             ))}
             {ICE_BOXES.map((box, index) => (
-              <rect key={`ice${index}`} {...boxRect(...box)} fill="var(--map-ice)" />
+              <rect key={`ice${index}`} {...boxRect(...box)} fill="url(#map-ice-texture)" />
             ))}
           </g>
 
@@ -215,16 +233,22 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
             if (item.kind === "mountain") {
               return (
                 <g key={`d${index}`} transform={`translate(${x} ${y}) scale(${scale})`}>
-                  <polygon points="-5,2.5 0,-5 5,2.5" fill="var(--map-mountain)" stroke="#5d6770" strokeWidth="0.8" />
-                  <polygon points="-2,-1.6 0,-5 2,-1.6" fill="var(--map-snow-cap)" />
+                  <ellipse cx="0" cy="4" rx="7" ry="2" fill="var(--map-rock-dark)" opacity="0.45" />
+                  <polygon points="-6,3 0,-6 6,3" fill="var(--map-rock)" stroke="var(--map-rock-dark)" strokeWidth="0.8" />
+                  <polygon points="-3,-1 0,-6 3,-1" fill="var(--map-mountain)" opacity="0.55" />
+                  <polygon points="-1.6,-2.6 0,-6 1.6,-2.6" fill="var(--map-snow-cap)" />
                 </g>
               );
             }
+            // A wood: overlapping canopies with a darker bed, as the reference does.
             return (
               <g key={`d${index}`} transform={`translate(${x} ${y}) scale(${scale})`}>
-                <rect x="-1" y="1" width="2" height="3" fill="var(--map-cliff-dark)" />
-                <rect x="-3.2" y="-3" width="6.4" height="4.2" fill="var(--map-tree)" />
-                <rect x="-2" y="-4.6" width="4" height="2" fill="var(--map-tree-light)" />
+                <ellipse cx="0" cy="3.4" rx="8" ry="2.6" fill="var(--map-canopy)" opacity="0.35" />
+                <circle cx="-3.4" cy="0.6" r="3.4" fill="var(--map-canopy)" />
+                <circle cx="2.6" cy="1.2" r="3.8" fill="var(--map-canopy)" />
+                <circle cx="-0.4" cy="-2.4" r="3.2" fill="var(--map-canopy-light)" />
+                <circle cx="-2.2" cy="-1" r="1.6" fill="var(--map-canopy-light)" opacity="0.8" />
+                <circle cx="2" cy="-1.4" r="1.4" fill="var(--map-canopy-light)" opacity="0.65" />
               </g>
             );
           })}
@@ -293,15 +317,18 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
                 strokeDasharray={`${5 / zoom.scale} ${4 / zoom.scale}`}
               />
               {line.nodes.map((node, index) => (
-                <g key={node.key} transform={`translate(${node.at.x} ${node.at.y})`}>
-                  <circle
-                    className={`map__milestone${node.done ? " map__milestone--done" : ""}${
-                      !node.done && index === line.done ? " map__milestone--next" : ""
-                    }`}
-                    r={3.4 / zoom.scale}
-                    strokeWidth={1.2 / zoom.scale}
-                  />
+                <g
+                  key={node.key}
+                  transform={`translate(${node.at.x} ${node.at.y}) scale(${1.5 / zoom.scale})`}
+                  className={`map__milestone${node.done ? " map__milestone--done" : ""}${
+                    !node.done && index === line.done ? " map__milestone--next" : ""
+                  }`}
+                >
                   <title>{`${index + 1}. ${node.label}${node.done ? " (done)" : ""}`}</title>
+                  {/* A signpost rather than a dot: pole, pennant and a shaded foot. */}
+                  <ellipse cx="0" cy="5.2" rx="3.4" ry="1.2" className="map__milestone-foot" />
+                  <rect x="-0.5" y="-3" width="1" height="8" className="map__milestone-pole" />
+                  <polygon points="0.5,-3 6,-1.6 0.5,-0.2" className="map__milestone-flag" />
                 </g>
               ))}
               {/* The destination: a schoolhouse at the event, so the arc has a landmark. */}
