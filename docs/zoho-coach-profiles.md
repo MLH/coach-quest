@@ -13,8 +13,11 @@ Two owners, visible in the type (`packages/shared/src/coach-profile.ts`):
 | `profile.zoho` | Zoho Creator | Regenerated from the `hackathons` app on every sync | Nobody in Coach Quest — edit the Zoho record |
 | `profile.app` | Coach Quest | `localStorage` today, `apps/api` next | The coaCh, in the settings card |
 
-`CoachProfileEdits` is `Pick<CoachAppState, "skills" | "eventPreferences" | "hasDriversLicense">`,
-so a Zoho-owned field cannot be written locally even by mistake.
+`CoachProfileEdits` is `Pick<CoachAppState, "skills" | "customSkills" | "eventPreferences" |
+"hasDriversLicense" | "availability" | "photo">`, so a Zoho-owned field cannot be written
+locally even by mistake. `skills` stays a closed vocabulary (`CoachSkill`) so matching can
+rely on it; a coaCh who does something the list misses types it into `customSkills`
+itself, at most three, kept apart from the fixed set for exactly that reason.
 
 ## Source reports
 
@@ -58,6 +61,13 @@ falls back to initials, and never shows a broken image: HEIC reference photos ar
 skipped because browsers cannot display them. A deployed `apps/api` should upload these
 to object storage instead of the public directory.
 
+The delivered art is square (2362 × 2355 in the files checked), sits on its own
+cyan background and carries a white sticker outline — not a transparent cut-out. The
+avatar panel therefore stops painting MLH blue behind it and shows the art edge to edge
+at a 1:1 crop with a black border, which is why a circle crop would have cut the outline.
+Those files are also around 1MB each; a deployed pipeline should write a ~512px thumbnail
+rather than ship the full-size JPEG per card.
+
 ### When there is no cartoon
 
 The card falls back in this order: MLH cartoon → the coaCh's own uploaded photo → the
@@ -80,7 +90,9 @@ Availability is submitted **in the app**, not read from the Zoho Availability fo
   which covers a two-day (Sat–Sun) and a three-day (Fri–Sun) weekend without asking for a
   separate "type".
 - Each weekend carries a return constraint: **flexible**, or a local **must-be-home-by**
-  time with its time zone (defaulted to the browser zone).
+  time with its time zone (defaulted to the browser zone). Neither starts selected —
+  `homeBy` is null until the coaCh answers, because a pre-ticked "flexible" would promise
+  an open weekend they never agreed to.
 - Submissions land in `profile.app.availability` and the card shows the nearest open
   weekend in a NEXT OPEN row. They persist in `localStorage` with the other coach-owned
   fields until `apps/api` stores them.
