@@ -1,4 +1,4 @@
-import type { CoachProfile } from "@coach-quest/shared";
+import { ageBand, type CoachProfile } from "@coach-quest/shared";
 import {
   LEVEL_STEP,
   STAMINA_COPY,
@@ -117,7 +117,7 @@ export function TrainerCard({ profile, onPhoto }: { profile: CoachProfile; onPho
         <div>
           <div className="info-box">
             <Row label="NAME" value={zoho.displayName} />
-            <Row label="AGE" value={zoho.age === null ? "—" : String(zoho.age)} muted={zoho.age === null} />
+            <Row label="AGE" value={ageBand(zoho.age) ?? "—"} muted={zoho.age === null} />
             <Row label="TOWN" value={town} muted={!town} />
             <Row label="AIRPORT" value={zoho.preferredAirport} muted={!zoho.preferredAirport} />
             <Row label="CLASS" value={klass} />

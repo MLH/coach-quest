@@ -161,6 +161,16 @@ export interface CoachAppState {
  * One row of the admin rail. Deliberately narrow: a Full Time MLHer may browse
  * coaChes they staff, and does not need everyone's phone number to do it.
  */
+/**
+ * A coaCh's age as the profile shows it. Exact birthdays are not needed to run an
+ * event, so the card reads "Under 21" for anyone 20 or younger; everyone else has
+ * cleared the threshold and is shown as "21+".
+ */
+export function ageBand(age: number | null): string | null {
+  if (age === null) return null;
+  return age < 21 ? "Under 21" : "21+";
+}
+
 export interface CoachDirectoryEntry {
   id: string;
   displayName: string;

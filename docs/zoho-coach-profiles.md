@@ -211,3 +211,11 @@ venue on its own road, and its status (`not_started`, `packing`, `shipped`, `in_
 `delivered`) is read from the allocation import as `Event_Pack_Status` and attached to the
 assignment by the API. An assignment whose import has no status reads as not started
 rather than pretending the box is moving.
+
+## The public demo link
+
+`?t=keyboard-koala-demo-quest-link` signs in as **Keyboard Koala**, an invented coaCh, as a
+Full Time MLHer so the directory and the map are both visible. It is served from
+`apps/api/src/demo.mjs` and never reads `data/`: the profile, the assignments and the
+event pack's status are all synthetic, so the link can be handed to anyone without
+exposing a real person. It also works on a deployment whose sync has never run.

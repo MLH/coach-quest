@@ -36,6 +36,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADMIN, accessForToken } from "./access.mjs";
+import { DEMO_RECORD_ID, demoSnapshot, isDemoToken } from "./demo.mjs";
 import {
   assertMonth,
   auditEntry,
@@ -616,13 +617,17 @@ const server = createServer(async (request, response) => {
   }
 
   try {
-    const [tokens, snapshot] = await Promise.all([readJson("access-tokens.json"), readJson("coach-profiles.json")]);
-    if (!tokens || !snapshot) {
+    const token = url.searchParams.get("token") ?? "";
+    // The demo link answers from its own synthetic snapshot, never from data/.
+    const demo = isDemoToken(token);
+    const [tokens, stored] = await Promise.all([readJson("access-tokens.json"), readJson("coach-profiles.json")]);
+    const snapshot = demo ? demoSnapshot() : stored;
+    if (!snapshot || (!demo && !tokens)) {
       send(response, 503, { error: "no_snapshot", message: "Run `npm run sync:zoho` on the server first." });
       return;
     }
 
-    const access = accessForToken(tokens, url.searchParams.get("token") ?? "");
+    const access = demo ? { recordId: DEMO_RECORD_ID, role: ADMIN } : accessForToken(tokens, token);
     if (!access) {
       send(response, 401, { error: "invalid_token" });
       return;
