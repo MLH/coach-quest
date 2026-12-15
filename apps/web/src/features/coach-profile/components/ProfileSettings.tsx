@@ -81,7 +81,7 @@ export function ProfileSettings({ profile, leagueOptions, onSave }: ProfileSetti
         <p className="card__hint">
           {hasCartoon
             ? "Your MLH cartoon is on the card; a photo is only used if the cartoon goes missing."
-            : "No MLH cartoon on file yet, so the card uses your photo, then your initials."}
+            : "No MLH cartoon on file yet, so the card uses your photo, then the portrait on Slack, then your initials."}
         </p>
         <div className="chip-row">
           <button type="button" className="chip chip--button" onClick={() => photoInputRef.current?.click()}>

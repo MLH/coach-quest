@@ -124,6 +124,18 @@ describe("mapZohoProfile", () => {
     expect(withoutArt.zoho.art.reference).toBeNull();
   });
 
+  it("carries a portrait the sync copied from Slack or Gravatar", () => {
+    const withPortrait = buildProfile({
+      staff: mira,
+      assignments: assignmentsFor(mira.ID),
+      syncedAt: "2026-12-15T00:00:00.000Z",
+      cartoon: { portrait: "coach-art/portrait-synthetic-1001.jpg" },
+    });
+    expect(withPortrait.zoho.art.portrait).toBe("coach-art/portrait-synthetic-1001.jpg");
+    expect(withPortrait.zoho.art.cartoon).toBeNull();
+    expect(profileFor(aisha).zoho.art.portrait).toBeNull();
+  });
+
   it("starts availability empty until the coaCh submits it", () => {
     expect(profileFor(mira).app.availability).toEqual([]);
   });

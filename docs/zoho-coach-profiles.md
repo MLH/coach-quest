@@ -68,9 +68,19 @@ rather than ship the full-size JPEG per card.
 ### When there is no cartoon
 
 The card falls back in this order: MLH cartoon → the coaCh's own uploaded photo → the
-reference photo Zoho holds → initials. A coaCh can add or replace their photo from the
-avatar panel or the settings card; the cartoon wins when it exists and cannot be
-overridden, because it is Zoho's.
+portrait they chose elsewhere → the reference photo Zoho holds → initials. A coaCh can
+add or replace their photo from the avatar panel or the settings card; the cartoon wins
+when it exists and cannot be overridden, because it is Zoho's.
+
+The portrait rung is `collectPortraits`, and it keys off the email Zoho holds rather than
+any Zoho file field: Slack first (`users.lookupByEmail` with `SLACK_BOT_TOKEN`, needing
+`users:read.email`, taking `profile.image_512`), then Gravatar
+(`gravatar.com/avatar/<md5 of the address>?s=512&d=404`, where a 200 means a real photo).
+Both are optional — without `SLACK_BOT_TOKEN` the run simply starts at Gravatar, and
+`SYNC_GRAVATAR=0` skips that too — so a machine with no portrait credentials still
+produces a complete snapshot. Coverage is the reason this is a fallback and not the source
+of record: on 2026-12-15 only 2 of 12 sampled coaCh addresses resolved to a Slack account
+(coaChes are mostly external, on gmail/icloud), and 35 of 168 had a Gravatar.
 
 Uploads are validated on the client (`imageFileError`): images only, SVG refused so a
 stored SVG cannot carry script, and a 6MB cap. The file is downscaled to 512px on a

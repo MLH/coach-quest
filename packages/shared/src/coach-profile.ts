@@ -44,6 +44,11 @@ export interface StaffingRecord {
 /** Cartoon art for the card, copied from the Zoho file fields by the sync. */
 export interface CoachArt {
   cartoon: string | null;
+  /**
+   * The portrait the coaCh picked somewhere else — their Slack profile photo, then
+   * Gravatar — copied by the sync. Null when neither has one.
+   */
+  portrait: string | null;
   reference: string | null;
 }
 

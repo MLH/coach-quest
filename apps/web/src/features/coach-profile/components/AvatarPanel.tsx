@@ -10,19 +10,30 @@ interface AvatarPanelProps {
 
 /**
  * Card art, in order of authority: the MLH cartoon, the coaCh's own uploaded
- * photo, the reference photo Zoho holds, then initials. The coaCh can only
- * replace the middle rung — the cartoon is Zoho's.
+ * photo, the portrait they chose elsewhere (Slack, then Gravatar), the reference
+ * photo Zoho holds, then initials. The coaCh can only replace the middle rungs —
+ * the cartoon is Zoho's.
  */
 export function AvatarPanel({ profile, onPhoto }: AvatarPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { cartoon, reference } = profile.zoho.art;
+  const { cartoon, portrait, reference } = profile.zoho.art;
   const photo = profile.app.photo;
   const base = import.meta.env.BASE_URL;
-  const src = cartoon ? `${base}${cartoon}` : photo ?? (reference ? `${base}${reference}` : "");
-  const source = cartoon ? "cartoon" : photo ? "photo" : reference ? "reference" : "initials";
+  const src = cartoon
+    ? `${base}${cartoon}`
+    : photo ?? (portrait ? `${base}${portrait}` : reference ? `${base}${reference}` : "");
+  const source = cartoon
+    ? "cartoon"
+    : photo
+      ? "photo"
+      : portrait
+        ? "portrait"
+        : reference
+          ? "reference"
+          : "initials";
 
   const pick = async (file: File | undefined) => {
     if (!file) return;

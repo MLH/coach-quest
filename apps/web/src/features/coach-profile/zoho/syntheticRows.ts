@@ -179,7 +179,7 @@ export interface SyntheticZohoData {
   staff: ZohoStaffRow[];
   assignments: ZohoAssignmentRow[];
   /** Stand-ins for the Zoho cartoon uploads, which the real sync downloads. */
-  cartoons: Record<string, { cartoon?: string; reference?: string }>;
+  cartoons: Record<string, { cartoon?: string; portrait?: string; reference?: string }>;
 }
 
 export function buildSyntheticZohoData(): SyntheticZohoData {
@@ -218,6 +218,7 @@ export function buildSyntheticZohoData(): SyntheticZohoData {
     assignments,
     cartoons: {
       "synthetic-1001": { cartoon: "coach-art/sample-mira.svg" },
+      "synthetic-1002": { portrait: "coach-art/sample-portrait.svg" },
       "synthetic-1003": { cartoon: "coach-art/sample-priya.svg" },
     },
   };

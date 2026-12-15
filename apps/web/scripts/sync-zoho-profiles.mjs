@@ -17,10 +17,15 @@
  *           ZOHO_CREATOR_URL (default https://creator.zoho.com),
  *           ZOHO_ACCOUNT_OWNER (default mlhacks), ZOHO_APP (default hackathons).
  *
+ * Portraits, for a coaCh with no cartoon: their Slack profile photo when
+ * SLACK_BOT_TOKEN is set (needs the users:read.email scope), otherwise Gravatar
+ * for their email address. Set SYNC_GRAVATAR=0 to skip Gravatar.
+ *
  * Required scopes: ZohoCreator.report.READ.
  *
  *   npm run sync:zoho -w @coach-quest/web
  */
+import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +34,8 @@ const ACCOUNTS_URL = process.env.ZOHO_ACCOUNTS_URL ?? "https://accounts.zoho.com
 const CREATOR_URL = process.env.ZOHO_CREATOR_URL ?? "https://creator.zoho.com";
 const ACCOUNT_OWNER = process.env.ZOHO_ACCOUNT_OWNER ?? "mlhacks";
 const APP = process.env.ZOHO_APP ?? "hackathons";
+const SLACK_TOKEN = process.env.SLACK_BOT_TOKEN ?? "";
+const SYNC_GRAVATAR = process.env.SYNC_GRAVATAR !== "0";
 
 const REPORTS = {
   staff: "Staff_Report",
@@ -108,6 +115,72 @@ async function collectCartoons(token, staff, artRows) {
   return { cartoons, downloaded };
 }
 
+/** The coaCh's Slack profile photo, when the workspace has one and a token can read it. */
+async function slackPortraitUrl(email) {
+  if (!SLACK_TOKEN || !email) return null;
+  const response = await fetch(`https://slack.com/api/users.lookupByEmail?email=${encodeURIComponent(email)}`, {
+    headers: { Authorization: `Bearer ${SLACK_TOKEN}` },
+  });
+  if (!response.ok) return null;
+  const payload = await response.json();
+  if (!payload.ok) return null;
+  const profile = payload.user?.profile ?? {};
+  const url = profile.image_512 || profile.image_original || profile.image_192;
+  return typeof url === "string" && url.startsWith("https://") ? url : null;
+}
+
+/** Gravatar answers `d=404` for an address with no photo, so a 200 means a real one. */
+function gravatarPortraitUrl(email) {
+  if (!SYNC_GRAVATAR || !email) return null;
+  const hash = createHash("md5").update(email.trim().toLowerCase()).digest("hex");
+  return `https://gravatar.com/avatar/${hash}?s=512&d=404`;
+}
+
+async function downloadPortrait(url, recordId) {
+  const response = await fetch(url, { redirect: "follow" });
+  if (!response.ok) return null;
+  const type = response.headers.get("content-type") ?? "";
+  const extension = type.includes("png") ? ".png" : type.includes("webp") ? ".webp" : type.includes("gif") ? ".gif" : ".jpg";
+  const fileName = `portrait-${recordId}${extension}`;
+  await writeFile(join(artDir, fileName), Buffer.from(await response.arrayBuffer()));
+  return `coach-art/${fileName}`;
+}
+
+/**
+ * Slack first, then Gravatar. Both key off the email Zoho holds, so this runs
+ * after the cartoons and only fills the coaChes the cartoons left blank.
+ */
+async function collectPortraits(staff, artRows) {
+  await mkdir(artDir, { recursive: true });
+  const portraits = new Map();
+  let downloaded = 0;
+  for (const staffRow of staff) {
+    const row = artRows.get(staffRow.ID) ?? staffRow;
+    const email = typeof row.Email === "string" ? row.Email.trim() : "";
+    if (!email) continue;
+    for (const lookup of [slackPortraitUrl, gravatarPortraitUrl]) {
+      let url = null;
+      try {
+        url = await lookup(email);
+      } catch {
+        url = null;
+      }
+      if (!url) continue;
+      try {
+        const path = await downloadPortrait(url, staffRow.ID);
+        if (path) {
+          portraits.set(staffRow.ID, path);
+          downloaded += 1;
+          break;
+        }
+      } catch (error) {
+        console.warn(`  portrait for ${staffRow.ID} skipped: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+  }
+  return { portraits, downloaded };
+}
+
 async function accessToken() {
   if (process.env.ZOHO_ACCESS_TOKEN) return process.env.ZOHO_ACCESS_TOKEN;
 
@@ -163,11 +236,12 @@ async function main() {
   ]);
 
   const coachIds = new Set(staff.map((row) => row.ID));
-  const { cartoons, downloaded } = await collectCartoons(
-    token,
-    staff,
-    new Map(artRows.map((row) => [row.ID, row])),
-  );
+  const artRowMap = new Map(artRows.map((row) => [row.ID, row]));
+  const { cartoons, downloaded } = await collectCartoons(token, staff, artRowMap);
+  const { portraits, downloaded: portraitsDownloaded } = await collectPortraits(staff, artRowMap);
+  for (const [recordId, portrait] of portraits) {
+    cartoons[recordId] = { ...cartoons[recordId], portrait };
+  }
   const snapshot = {
     generatedAt: new Date().toISOString(),
     reports: REPORTS,
@@ -180,7 +254,7 @@ async function main() {
   await writeFile(outFile, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
 
   console.log(
-    `Wrote ${outFile}\n  ${staff.length} coaChes, ${snapshot.assignments.length} assignments, ${downloaded} cartoon files in ${artDir}`,
+    `Wrote ${outFile}\n  ${staff.length} coaChes, ${snapshot.assignments.length} assignments, ${downloaded} cartoon files, ${portraitsDownloaded} portraits in ${artDir}`,
   );
 }
 

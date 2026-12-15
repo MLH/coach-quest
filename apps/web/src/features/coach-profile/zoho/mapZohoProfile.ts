@@ -188,6 +188,7 @@ export function seedAppState(zoho: ZohoCoachProfile): CoachAppState {
 
 export interface CoachCartoonPaths {
   cartoon?: string;
+  portrait?: string;
   reference?: string;
 }
 
@@ -229,6 +230,7 @@ export function mapZohoProfile({ staff, assignments, syncedAt, now, cartoon }: M
     staffingHistory,
     art: {
       cartoon: cartoon?.cartoon ?? null,
+      portrait: cartoon?.portrait ?? null,
       reference: cartoon?.reference ?? null,
     },
     syncedAt,
