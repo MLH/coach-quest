@@ -336,3 +336,28 @@ describe("availability source", () => {
     expect(staffOf(r, "x")).toEqual(["c"]);
   });
 });
+
+describe("commitments (assignments made outside this run)", () => {
+  it("block that weekend and count toward the monthly cap", async () => {
+    const c = person({ id: "c" });
+    const other = person({ id: "other", events: 1, stamina: 10, monthsSinceLast: 0 });
+    const sameWeekend = event({ id: "same", friday: FRI.jan15 });
+    const laterWeekend = event({ id: "later", friday: FRI.jan29 });
+    const availability = { c: [avail(FRI.jan15), avail(FRI.jan29)], other: [avail(FRI.jan15), avail(FRI.jan29)] };
+
+    const blocked = await runAllocation({
+      targetMonth: "2027-01", runDate: "2026-12-07", coaches: [c, other], events: [sameWeekend], availability,
+      commitments: [{ coachId: "c", eventId: "elsewhere", friday: FRI.jan15 }],
+    });
+    expect(staffOf(blocked, "same")).toEqual(["other"]);
+
+    const capped = await runAllocation({
+      targetMonth: "2027-01", runDate: "2026-12-07", coaches: [c, other], events: [laterWeekend], availability,
+      commitments: [
+        { coachId: "c", eventId: "a", friday: FRI.jan8 },
+        { coachId: "c", eventId: "b", friday: FRI.jan22 },
+      ],
+    });
+    expect(staffOf(capped, "later")).toEqual(["other"]);
+  });
+});

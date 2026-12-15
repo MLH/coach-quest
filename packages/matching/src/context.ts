@@ -33,6 +33,18 @@ export interface AllocationRunInput {
   /** Optional override by coaCh id (profile.id); defaults to profile.app.availability. */
   availability?: Record<string, AvailabilityInput[]>;
   config?: Partial<RuleConfig>;
+  /**
+   * Assignments that already exist outside this run (e.g. other events on the
+   * admin board). They block those weekends and count toward the monthly cap.
+   */
+  commitments?: Commitment[];
+}
+
+export interface Commitment {
+  coachId: string;
+  eventId: string;
+  /** Friday of the committed weekend. */
+  friday: string;
 }
 
 export type WeekendKind = "3-day" | "2-day";
