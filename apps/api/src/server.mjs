@@ -12,6 +12,15 @@
  *   GET /api/profile?token=<token>&id=<id>    one coaCh (admin only)
  *   GET /api/art?token=<token>&name=<file>    an art file the token may see
  *
+ * Allocation board (admin, except a coaCh's own availability):
+ *
+ *   GET  /api/allocation/month?month=YYYY-MM          import, inputs and board
+ *   POST /api/allocation/run                          run the engine, keep the board
+ *   POST /api/allocation/inputs                       admin corrections for events/coaChes
+ *   POST /api/allocation/availability                 a coaCh's own submissions
+ *   POST /api/allocation/approve                      approve one event
+ *   POST /api/allocation/reopen                       move an approved event back to proposed
+ *
  * Data files, written by `npm run sync:zoho` (both gitignored):
  *   data/coach-profiles.json   the Zoho report rows the sync downloaded
  *   data/access-tokens.json    { recordId: { hash, role } }
@@ -22,6 +31,29 @@ import { readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADMIN, accessForToken } from "./access.mjs";
+import {
+  assertMonth,
+  auditEntry,
+  decisionFor,
+  emptyInputs,
+  mergeInputs,
+  readBoard,
+  readImport,
+  readInputs,
+  saveBoard,
+  saveInputs,
+  withAudit,
+} from "./allocation/store.mjs";
+import { buildCoaches } from "./allocation/coaches.mjs";
+import {
+  applyEventOverrides,
+  firstMondayOf,
+  geminiConfigured,
+  geminiFromEnv,
+  inputsHash,
+  monthBefore,
+  runMonth,
+} from "./allocation/run.mjs";
 
 // `PORT` is set for other services on a Capy machine, so this one asks for its own.
 const PORT = Number(process.env.API_PORT ?? 4000);
@@ -145,6 +177,248 @@ async function serveArt(url, response) {
   }
 }
 
+
+const ALLOCATION_BASE = "/api/allocation/";
+
+/** Bodies are small JSON documents; refuse anything that clearly is not. */
+async function readBody(request, limit = 1_000_000) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > limit) throw Object.assign(new Error("body_too_large"), { status: 413 });
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+function monthFrom(value, response) {
+  try {
+    return assertMonth(value);
+  } catch {
+    send(response, 400, { error: "bad_month", message: "month must be YYYY-MM" });
+    return null;
+  }
+}
+
+/**
+ * What the Prepare and Board screens read in one call: the import with its
+ * gaps, the admin's inputs, and the board if this month has been run.
+ */
+async function allocationMonth(month) {
+  const [imported, inputs, board] = await Promise.all([
+    readImport(month),
+    readInputs(month),
+    readBoard(month),
+  ]);
+  return {
+    month,
+    gemini: geminiConfigured(),
+    import: imported
+      ? {
+          generatedAt: imported.generatedAt ?? null,
+          events: imported.events ?? [],
+          issues: imported.issues ?? [],
+          skipped: imported.skipped ?? [],
+        }
+      : null,
+    inputs: inputs ?? emptyInputs(),
+    board: board ?? null,
+  };
+}
+
+/**
+ * A run replaces the proposals it was given. Approvals survive only when the
+ * event's proposed staff are exactly what they were — anything else goes back to
+ * proposed, because an approval of a different allocation is not an approval.
+ */
+function carryApprovals(previous, next) {
+  const decisions = {};
+  const kept = [];
+  const reset = [];
+  for (const proposal of next.proposals) {
+    const was = previous?.decisions?.[proposal.eventId];
+    const before = previous?.proposals?.find((item) => item.eventId === proposal.eventId);
+    const sameStaff =
+      before &&
+      JSON.stringify(before.slots.map((slot) => slot.coachId)) ===
+        JSON.stringify(proposal.slots.map((slot) => slot.coachId));
+    if (was?.status === "approved" && sameStaff) {
+      decisions[proposal.eventId] = was;
+      kept.push(proposal.eventId);
+    } else if (was?.status === "approved") {
+      reset.push(proposal.eventId);
+    }
+  }
+  return { decisions, kept, reset };
+}
+
+async function handleAllocation(url, request, response, access, snapshot) {
+  const action = url.pathname.slice(ALLOCATION_BASE.length).replace(/\/+$/, "");
+
+  if (request.method === "GET" && action === "month") {
+    if (access.role !== ADMIN) {
+      send(response, 403, { error: "not_admin" });
+      return;
+    }
+    const month = monthFrom(url.searchParams.get("month"), response);
+    if (!month) return;
+    send(response, 200, await allocationMonth(month));
+    return;
+  }
+
+  if (request.method !== "POST") {
+    send(response, 404, { error: "not_found" });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readBody(request);
+  } catch (error) {
+    send(response, error.status ?? 400, { error: error.message === "body_too_large" ? "body_too_large" : "bad_body" });
+    return;
+  }
+  const month = monthFrom(body.month, response);
+  if (!month) return;
+
+  if (action === "availability") {
+    const coachId = access.role === ADMIN ? String(body.coachId ?? access.recordId) : access.recordId;
+    if (!coachId) {
+      send(response, 400, { error: "coach_required" });
+      return;
+    }
+    if (!Array.isArray(body.availability)) {
+      send(response, 400, { error: "availability_must_be_a_list" });
+      return;
+    }
+    const inputs = mergeInputs(await readInputs(month), { availability: { [coachId]: body.availability } });
+    await saveInputs(month, inputs);
+    send(response, 200, { ok: true, coachId, weekends: body.availability.length });
+    return;
+  }
+
+  if (access.role !== ADMIN) {
+    send(response, 403, { error: "not_admin" });
+    return;
+  }
+
+  if (action === "inputs") {
+    const inputs = mergeInputs(await readInputs(month), {
+      events: body.events && typeof body.events === "object" ? body.events : {},
+      coaches: body.coaches && typeof body.coaches === "object" ? body.coaches : {},
+    });
+    await saveInputs(month, inputs);
+    send(response, 200, { ok: true, inputs });
+    return;
+  }
+
+  if (action === "run") {
+    const imported = await readImport(month);
+    if (!imported || !Array.isArray(imported.events)) {
+      send(response, 409, { error: "no_import", message: `Run \`npm run sync:allocation -- ${month}\` first.` });
+      return;
+    }
+    const blocking = (imported.issues ?? []).filter((issue) => issue.blocking);
+    if (blocking.length) {
+      send(response, 409, {
+        error: "blocked",
+        message: `${blocking.length} event(s) still need a value only a person can give.`,
+        issues: blocking,
+      });
+      return;
+    }
+
+    const inputs = (await readInputs(month)) ?? emptyInputs();
+    const events = applyEventOverrides(imported.events, inputs.events);
+    const { coaches, stageNotes } = buildCoaches({
+      staff: snapshot.staff ?? [],
+      assignments: snapshot.assignments ?? [],
+      inputs,
+    });
+    const runDate = String(body.runDate ?? firstMondayOf(monthBefore(month)));
+    const previous = await readBoard(month);
+    const result = await runMonth({ month, runDate, events, coaches, llm: geminiFromEnv() });
+    const { decisions, kept, reset } = carryApprovals(previous, result);
+    const now = new Date().toISOString();
+    const board = withAudit(
+      {
+        month,
+        runDate,
+        createdAt: previous?.createdAt ?? now,
+        updatedAt: now,
+        inputsHash: inputsHash({ month, runDate, events, coaches }),
+        ...result,
+        events,
+        coachNames: Object.fromEntries(
+          coaches.map((coach) => [
+            coach.profile.id,
+            coach.profile.zoho.preferredName || coach.profile.zoho.displayName || coach.profile.id,
+          ]),
+        ),
+        stageNotes,
+        decisions,
+        audit: previous?.audit ?? [],
+      },
+      auditEntry({
+        actor: body.actor ?? access.recordId,
+        action: "run",
+        detail: `Ran ${events.length} event(s) with ${coaches.length} coaChes${geminiConfigured() ? "" : " and no Gemini"}${kept.length ? `; kept ${kept.length} approval(s)` : ""}${reset.length ? `; reset ${reset.length} approval(s) whose staffing changed` : ""}.`,
+      }),
+    );
+    await saveBoard(month, board);
+    send(response, 200, board);
+    return;
+  }
+
+  if (action === "approve" || action === "reopen") {
+    const eventId = String(body.eventId ?? "");
+    const board = await readBoard(month);
+    if (!board) {
+      send(response, 404, { error: "no_board" });
+      return;
+    }
+    if (!board.proposals.some((proposal) => proposal.eventId === eventId)) {
+      send(response, 404, { error: "unknown_event" });
+      return;
+    }
+    const decision = decisionFor(board, eventId);
+    const wants = action === "approve" ? "approved" : "proposed";
+    if (decision.status === wants) {
+      send(response, 409, { error: "already_" + wants });
+      return;
+    }
+    const now = new Date().toISOString();
+    const next = withAudit(
+      {
+        ...board,
+        decisions: {
+          ...board.decisions,
+          [eventId]: {
+            status: wants,
+            ...(wants === "approved" ? { approvedBy: access.recordId, approvedAt: now } : { reopenedBy: access.recordId, reopenedAt: now }),
+          },
+        },
+      },
+      auditEntry({
+        actor: access.recordId,
+        action: wants === "approved" ? "approve" : "reopen",
+        eventId,
+        detail: wants === "approved" ? "Approved for this month." : "Moved back to proposed.",
+        reason: String(body.reason ?? ""),
+        before: decision.status,
+        after: wants,
+      }),
+    );
+    await saveBoard(month, next);
+    send(response, 200, next);
+    return;
+  }
+
+  send(response, 404, { error: "not_found" });
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
 
@@ -152,7 +426,7 @@ const server = createServer(async (request, response) => {
     response.writeHead(204, {
       ...(ORIGIN ? { "Access-Control-Allow-Origin": ORIGIN, Vary: "Origin" } : {}),
       "Access-Control-Allow-Headers": "content-type",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     });
     response.end();
     return;
@@ -207,6 +481,11 @@ const server = createServer(async (request, response) => {
         return;
       }
       send(response, 200, payload);
+      return;
+    }
+
+    if (url.pathname.startsWith(ALLOCATION_BASE)) {
+      await handleAllocation(url, request, response, access, snapshot);
       return;
     }
 

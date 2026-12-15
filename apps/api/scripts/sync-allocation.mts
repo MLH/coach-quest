@@ -95,9 +95,13 @@ async function fetchReport<T>(token: string, report: string, criteria: string): 
   return rows;
 }
 
+/**
+ * The admin's corrections live in the same `inputs.json` the board writes, so a
+ * correction made in the panel survives every later sync.
+ */
 async function readOverrides(month: string): Promise<Record<string, EventOverride>> {
   try {
-    const raw = await readFile(join(dataDir, month, "overrides.json"), "utf8");
+    const raw = await readFile(join(dataDir, month, "inputs.json"), "utf8");
     const parsed = JSON.parse(raw) as { events?: Record<string, EventOverride> };
     return parsed.events ?? {};
   } catch {
