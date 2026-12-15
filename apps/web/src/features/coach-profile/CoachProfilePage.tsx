@@ -3,7 +3,6 @@ import type { CoachDirectoryEntry, CoachProfile, CoachProfileEdits } from "@coac
 import { CoachDirectory } from "./components/CoachDirectory";
 import { TrainerCard } from "./components/TrainerCard";
 import { ProfileSettings } from "./components/ProfileSettings";
-import { AllocationsCard } from "./components/AllocationsCard";
 import { AvailabilityCard } from "./components/AvailabilityCard";
 import { formatRelative } from "../../lib/format";
 import { RailNav, type CoachView } from "./components/RailNav";
@@ -66,8 +65,11 @@ export function CoachProfilePage({
         <TrainerCard profile={coach} onPhoto={(photo) => onUpdateCoach(coach.id, { photo })} />
         {editable ? (
           <>
-            <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
+            {/* The settings come first: skills, licence and preferences are what
+                the allocation engine reads, so they are answered before the
+                coaCh says which weekends they are free. */}
             <ProfileSettings profile={coach} leagueOptions={leagueOptions} onSave={onUpdateCoach} />
+            <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
           </>
         ) : (
           <section className="card" aria-label="Read-only">
@@ -77,7 +79,6 @@ export function CoachProfilePage({
             </p>
           </section>
         )}
-        <AllocationsCard profile={coach} />
       </main>
     </div>
   );

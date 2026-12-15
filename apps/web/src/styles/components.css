@@ -197,7 +197,7 @@
 
 @media (min-width: 900px) {
   .trainer__body {
-    grid-template-columns: 176px minmax(0, 1fr);
+    grid-template-columns: 176px minmax(0, 1fr) minmax(0, 1.02fr);
     align-items: start;
   }
 }
