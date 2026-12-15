@@ -156,7 +156,6 @@ describe("allocation calendar", () => {
     expect(firstMondayOf("2027-01")).toBe("2027-01-04");
     expect(firstMondayOf("2027-02")).toBe("2027-02-01");
     expect(monthBefore("2027-01")).toBe("2026-12");
-    expect(monthBefore("2027-01".replace("01", "01"))).toBe("2026-12");
     expect(monthAfter("2026-12")).toBe("2027-01");
   });
 });
