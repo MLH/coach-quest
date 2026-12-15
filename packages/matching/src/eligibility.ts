@@ -40,9 +40,7 @@ export function checkEligibility(person: Person, info: EventInfo, assignment: As
       fail("1.2", `availability doesn't cover ${needsFriday ? "Fri–Sun" : "Sat–Sun"}`);
   }
 
-  // Driver's licence, coaChes only (3.1).
-  if (event.drivingRequired && person.staffType === "coach" && person.hasLicense !== true)
-    fail("3.1", "driving required and no driver's licence on record");
+  // Driver's licences aren't recorded, so driving is a flag, not a filter (3.1, 3.2).
 
   // Training pipeline (2.1) and size limits (2.5, 2.6a, 2.11).
   const { trainingEventSize, firstSoloSize } = ctx.config;
