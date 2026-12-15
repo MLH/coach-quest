@@ -56,6 +56,9 @@ export interface ZohoLookup {
 
 export interface ZohoAssignmentRow {
   Hotel_Address_City?: ZohoValue;
+  Travel_Confirmation?: ZohoValue;
+  Travel_Details?: ZohoValue;
+  Hotel_Confirmation?: ZohoValue;
   Hotel_Address_Region?: ZohoValue;
   Hotel_Address_Country?: ZohoValue;
   /** Set by the API from the allocation import, when that month has the event. */
@@ -148,6 +151,19 @@ export function ageFromDateOfBirth(raw: ZohoValue, now = new Date()): number | n
   return age >= 0 && age < 120 ? age : null;
 }
 
+/**
+ * Whether Zoho says the trip is arranged. `Travel_Confirmation` reads "Travel
+ * Booked" on those assignments; `Travel_Details` carries the flights or the
+ * drive. "No travel" is a decision, not a booking, so it does not count.
+ */
+function travelArranged(row: ZohoAssignmentRow): boolean {
+  const confirmation = str(row.Travel_Confirmation).toLowerCase();
+  if (confirmation.includes("book")) return true;
+  const details = str(row.Travel_Details).toLowerCase();
+  if (details.includes("no travel")) return false;
+  return /flights|car|driv|train|flight/.test(details);
+}
+
 const PACK_STATUSES: Record<string, EventPackStatus> = {
   "not started": "not_started",
   "not_started": "not_started",
@@ -209,6 +225,7 @@ export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] 
           country: str(row.Event_Country) || str(row.Hotel_Address_Country),
         },
         eventCoordinates: coordinates(row.Event_Lat, row.Event_Lng),
+        travelBooked: travelArranged(row),
         eventPack: eventPackStatus(row.Event_Pack_Status),
         eventPackProgress: num(row.Event_Pack_Progress) ?? undefined,
         eventPackTracking: eventPackTracking(row),
