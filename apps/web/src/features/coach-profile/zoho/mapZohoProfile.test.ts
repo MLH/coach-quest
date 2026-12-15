@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import { buildSyntheticZohoData } from "./syntheticRows";
+import {
+  ageFromDateOfBirth,
+  buildProfile,
+  deriveAchievements,
+  mapStaffingHistory,
+  seedExperience,
+} from "./mapZohoProfile";
+import { buildProfiles } from "../data/profileRepository";
+import type { ZohoSyncSnapshot } from "./snapshot";
+import { coachClass, favoriteEventType } from "@coach-quest/shared";
+
+const data = buildSyntheticZohoData();
+const mira = data.staff.find((staff) => staff.ID === "synthetic-1001")!;
+const priya = data.staff.find((staff) => staff.ID === "synthetic-1003")!;
+const aisha = data.staff.find((staff) => staff.ID === "synthetic-1005")!;
+const jonah = data.staff.find((staff) => staff.ID === "synthetic-1004")!;
+
+const assignmentsFor = (staffId: string) => data.assignments.filter((row) => row.Staff?.ID === staffId);
+
+function snapshotOf(): ZohoSyncSnapshot {
+  return {
+    generatedAt: "2026-12-15T00:00:00.000Z",
+    reports: { staff: "Staff_Report", assignments: "All_Member_Event_Assignments" },
+    ...data,
+  };
+}
+
+function profileFor(staff: (typeof data.staff)[number]) {
+  return buildProfile({
+    staff,
+    assignments: assignmentsFor(staff.ID),
+    syncedAt: "2026-12-15T00:00:00.000Z",
+    now: new Date("2026-12-15T00:00:00.000Z"),
+  });
+}
+
+describe("mapZohoProfile", () => {
+  it("coerces Zoho's string booleans and keeps the identity fields", () => {
+    const profile = profileFor(mira);
+    expect(profile.zoho.active).toBe(true);
+    expect(profile.zoho.league).toBe("NA");
+    expect(profile.zoho.preferredAirport).toBe("AUS");
+    expect(profile.zoho.calendlySlug).toBe("mira-okonjo");
+  });
+
+  it("reads active=false as inactive, not as a truthy string", () => {
+    expect(profileFor(jonah).zoho.active).toBe(false);
+  });
+
+  it("derives age from the Zoho date of birth", () => {
+    expect(profileFor(mira).zoho.age).toBe(27);
+    expect(ageFromDateOfBirth("2001-01-19", new Date("2026-12-15T00:00:00Z"))).toBe(25);
+    expect(ageFromDateOfBirth("19-Jan-2001", new Date("2026-12-15T00:00:00Z"))).toBe(25);
+    expect(ageFromDateOfBirth("", new Date())).toBeNull();
+    expect(ageFromDateOfBirth("not a date", new Date())).toBeNull();
+  });
+
+  it("counts a birthday that has not happened yet this year", () => {
+    expect(ageFromDateOfBirth("2000-12-20", new Date("2026-12-15T00:00:00Z"))).toBe(25);
+  });
+
+  it("sorts staffing history newest first and reads the event name from the lookup", () => {
+    const history = mapStaffingHistory(assignmentsFor(mira.ID));
+    expect(history[0].eventName).toBe("HackUMass XIII - f2026");
+    expect(history[history.length - 1].eventName).toBe("HackTX 2024 - f2024");
+    expect(history.every((record, index) => index === 0 || record.startDate <= history[index - 1].startDate)).toBe(true);
+  });
+
+  it("carries lead, partners and attendee counts through", () => {
+    const hackutd = mapStaffingHistory(assignmentsFor(mira.ID)).find((record) => record.eventName.startsWith("HackUTD"))!;
+    expect(hackutd.lead).toBe(true);
+    expect(hackutd.partners).toContain("Digi-key Hardware Lab");
+    expect(hackutd.attendeeEstimate).toBe(1200);
+    expect(hackutd.role).toBe("Coach");
+  });
+
+  it("reads first event, assignments and last allocation from the Staff record", () => {
+    const zoho = profileFor(priya).zoho;
+    expect(zoho.firstEvent).toBe("HackBMU 2023");
+    expect(zoho.metrics.assignments).toBe(23);
+    expect(zoho.metrics.lastAssignmentDate).toBe("2026-12-06");
+    expect(zoho.staffingHistory).toHaveLength(8);
+  });
+
+  it("seeds XP from assignment history and nothing else", () => {
+    // 23 events, 3 seeded rows are leads, senior bonus applies.
+    expect(seedExperience(profileFor(priya).zoho)).toBe(23 * 150 + 3 * 100 + 300);
+    expect(seedExperience(profileFor(aisha).zoho)).toBe(0);
+  });
+
+  it("awards badges from history rather than by hand", () => {
+    const senior = deriveAchievements(profileFor(priya).zoho);
+    expect(senior.find((badge) => badge.key === "senior")?.earnedAt).not.toBeNull();
+    expect(senior.find((badge) => badge.key === "lead")?.earnedAt).not.toBeNull();
+    expect(senior.find((badge) => badge.key === "globetrotter")?.earnedAt).toBeNull();
+
+    const rookie = deriveAchievements(profileFor(aisha).zoho);
+    expect(rookie.every((badge) => badge.earnedAt === null)).toBe(true);
+  });
+
+  it("starts coach-owned fields unset instead of inventing values", () => {
+    const app = profileFor(mira).app;
+    expect(app.hasDriversLicense).toBeNull();
+    expect(app.trainingProgress).toBeNull();
+    expect(app.workshopTrained).toBeNull();
+    expect(app.coachOnCallTrained).toBeNull();
+    expect(app.skills).toEqual([]);
+  });
+
+  it("keeps Zoho fields out of the editable half", () => {
+    const editableKeys = Object.keys(profileFor(mira).app);
+    for (const zohoOnly of ["age", "preferredAirport", "staffingHistory", "firstEvent", "calendlySlug", "league"]) {
+      expect(editableKeys).not.toContain(zohoOnly);
+    }
+  });
+
+  it("ignores assignment rows whose event dates are missing", () => {
+    expect(
+      mapStaffingHistory([{ ID: "broken", Staff: { ID: mira.ID }, Member_Event_Application: { start_date: "" } }]),
+    ).toEqual([]);
+  });
+});
+
+describe("card derivations", () => {
+  it("classes a coaCh by events staffed", () => {
+    expect(coachClass(0)).toBe("Rookie");
+    expect(coachClass(1)).toBe("Coach");
+    expect(coachClass(10)).toBe("Senior");
+  });
+
+  it("picks the league a coaCh staffs most as their favourite", () => {
+    const profile = profileFor(priya);
+    expect(favoriteEventType(profile.zoho.staffingHistory, profile.app.eventPreferences)).toBe("APAC");
+    expect(favoriteEventType([], ["EMEA"])).toBe("EMEA");
+    expect(favoriteEventType([], [])).toBe("");
+  });
+});
+
+describe("buildProfiles", () => {
+  it("generates one profile per coaCh and groups history by staff", () => {
+    const profiles = buildProfiles(snapshotOf(), {});
+    expect(profiles).toHaveLength(data.staff.length);
+    const miraProfile = profiles.find((profile) => profile.zoho.recordId === mira.ID)!;
+    expect(miraProfile.zoho.staffingHistory).toHaveLength(assignmentsFor(mira.ID).length);
+  });
+
+  it("applies coach edits to the editable half only", () => {
+    const profiles = buildProfiles(snapshotOf(), {
+      [mira.ID]: { skills: ["hardware", "web"], hasDriversLicense: true },
+    });
+    const edited = profiles.find((profile) => profile.id === mira.ID)!;
+    expect(edited.app.skills).toEqual(["hardware", "web"]);
+    expect(edited.app.hasDriversLicense).toBe(true);
+    expect(edited.zoho.displayName).toBe("Mira Okonjo");
+    expect(edited.zoho.metrics.assignments).toBe(14);
+
+    const untouched = profiles.find((profile) => profile.id === priya.ID)!;
+    expect(untouched.app.skills).toEqual([]);
+  });
+});

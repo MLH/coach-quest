@@ -2,3 +2,6 @@ node_modules
 dist
 .env
 .DS_Store
+
+# Real Zoho staff data, generated locally by `npm run sync:zoho`. Never commit it.
+apps/web/public/zoho-profiles.json

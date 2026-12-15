@@ -1,0 +1,228 @@
+import type {
+  Achievement,
+  CoachAppState,
+  CoachProfile,
+  StaffingRecord,
+  ZohoCoachProfile,
+} from "@coach-quest/shared";
+
+/**
+ * Row shapes mirror the Zoho Creator reports we read. They are the wire format,
+ * not our model: Zoho sends `"true"` and `"600"` as strings, so every read goes
+ * through the coercion helpers.
+ *
+ * Sources, all in workspace `mlhacks` / app `hackathons`:
+ * - `Staff_Report`                -> one row per coaCh
+ * - `All_Member_Event_Assignments` -> one row per assignment (staffing history)
+ */
+export type ZohoValue = string | number | boolean | null | undefined;
+
+export interface ZohoStaffRow {
+  ID: string;
+  Display_Name?: ZohoValue;
+  First_Name?: ZohoValue;
+  Last_Name?: ZohoValue;
+  Preferred_Name?: ZohoValue;
+  Type?: ZohoValue;
+  League?: ZohoValue;
+  Active?: ZohoValue;
+  Date_of_Birth?: ZohoValue;
+  Address_City?: ZohoValue;
+  Address_Region?: ZohoValue;
+  Address_Country_Code?: ZohoValue;
+  Travel_Starting_Location?: ZohoValue;
+  Preferred_Airport?: ZohoValue;
+  Calendly_Slug?: ZohoValue;
+  Debut_Hackathon?: ZohoValue;
+  Number_of_Assignments?: ZohoValue;
+  Date_of_Last_Assignment?: ZohoValue;
+  Months_Since_Last_Assignment?: ZohoValue;
+  [extraField: string]: ZohoValue | string[] | undefined;
+}
+
+export interface ZohoLookup {
+  ID: string;
+  Display_Name?: string;
+  zc_display_value?: string;
+  Identifier?: string;
+  Name?: string;
+  League?: string;
+  Event_Specifics_List?: { ID: string; Name: string }[];
+}
+
+export interface ZohoAssignmentRow {
+  ID: string;
+  Type?: ZohoValue;
+  Lead?: ZohoValue;
+  Staff?: ZohoLookup;
+  Events?: ZohoLookup;
+  Member_Event_Application?: {
+    ID?: string;
+    hackathon_league?: string;
+    semester_identifier?: string;
+    start_date?: string;
+    end_date?: string;
+    hackathon_type?: string;
+    attendee_estimate?: string;
+  };
+}
+
+const str = (v: ZohoValue | string[] | undefined): string => {
+  if (v === null || v === undefined) return "";
+  if (Array.isArray(v)) return v.join(", ");
+  return String(v).trim();
+};
+
+const num = (v: ZohoValue): number | null => {
+  const s = str(v);
+  if (!s) return null;
+  const n = Number(s.replace(/[^0-9.\-]/g, ""));
+  return Number.isFinite(n) ? n : null;
+};
+
+const bool = (v: ZohoValue): boolean => str(v).toLowerCase() === "true";
+
+const date = (v: ZohoValue): string | null => {
+  const s = str(v);
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
+};
+
+/** Zoho stores dates of birth as `dd-MMM-yyyy` or ISO; accept both. */
+export function ageFromDateOfBirth(raw: ZohoValue, now = new Date()): number | null {
+  const value = str(raw);
+  if (!value) return null;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  const dmy = /^(\d{1,2})-([A-Za-z]{3})-(\d{4})/.exec(value);
+  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  let born: Date | null = null;
+  if (iso) born = new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])));
+  else if (dmy) {
+    const month = months.indexOf(dmy[2].toLowerCase());
+    if (month >= 0) born = new Date(Date.UTC(Number(dmy[3]), month, Number(dmy[1])));
+  }
+  if (!born || Number.isNaN(born.getTime())) return null;
+  let age = now.getUTCFullYear() - born.getUTCFullYear();
+  const beforeBirthday =
+    now.getUTCMonth() < born.getUTCMonth() ||
+    (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate());
+  if (beforeBirthday) age -= 1;
+  return age >= 0 && age < 120 ? age : null;
+}
+
+export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] {
+  return rows
+    .map<StaffingRecord | null>((row) => {
+      const app = row.Member_Event_Application;
+      const startDate = date(app?.start_date);
+      if (!startDate) return null;
+      return {
+        assignmentId: row.ID,
+        eventId: str(row.Events?.ID) || str(app?.ID),
+        eventName:
+          str(row.Events?.Identifier) || str(app?.semester_identifier) || str(row.Events?.zc_display_value) || "Unnamed event",
+        league: str(app?.hackathon_league) || str(row.Events?.League) || str(row.Staff?.League),
+        startDate,
+        endDate: date(app?.end_date) ?? startDate,
+        hackathonType: str(app?.hackathon_type),
+        attendeeEstimate: num(app?.attendee_estimate),
+        role: str(row.Type),
+        lead: bool(row.Lead),
+        partners: (row.Events?.Event_Specifics_List ?? []).map((partner) => partner.Name).filter(Boolean),
+      };
+    })
+    .filter((record): record is StaffingRecord => record !== null)
+    .sort((a, b) => b.startDate.localeCompare(a.startDate));
+}
+
+const XP_PER_EVENT = 150;
+const XP_PER_LEAD = 100;
+const XP_SENIOR_BONUS = 300;
+
+/** Seeded from Zoho history the first time a profile is generated. */
+export function seedExperience(zoho: ZohoCoachProfile): number {
+  const { assignments } = zoho.metrics;
+  const leads = zoho.staffingHistory.filter((record) => record.lead).length;
+  return assignments * XP_PER_EVENT + leads * XP_PER_LEAD + (assignments >= 10 ? XP_SENIOR_BONUS : 0);
+}
+
+/** Drains 22 points per event in the last 90 days. */
+export function seedStamina(zoho: ZohoCoachProfile, now = new Date()): number {
+  const cutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const recent = zoho.staffingHistory.filter((record) => record.endDate >= cutoff).length;
+  return Math.max(20, Math.min(100, 100 - recent * 22));
+}
+
+/** Badges are earned from what Zoho already records. */
+export function deriveAchievements(zoho: ZohoCoachProfile): Achievement[] {
+  const { assignments, lastAssignmentDate } = zoho.metrics;
+  const history = zoho.staffingHistory;
+  const earliest = history.length ? history[history.length - 1].startDate : null;
+  const leagues = new Set(history.map((record) => record.league).filter(Boolean));
+  const leads = history.filter((record) => record.lead).length;
+
+  return [
+    { key: "first-event", label: "First Event", earnedAt: assignments > 0 ? earliest : null },
+    { key: "senior", label: "Senior", earnedAt: assignments >= 10 ? lastAssignmentDate : null },
+    { key: "globetrotter", label: "Globe Trotter", earnedAt: leagues.size >= 2 ? lastAssignmentDate : null },
+    { key: "lead", label: "Team Lead", earnedAt: leads > 0 ? lastAssignmentDate : null },
+    { key: "veteran", label: "Veteran", earnedAt: assignments >= 20 ? lastAssignmentDate : null },
+  ];
+}
+
+export function seedAppState(zoho: ZohoCoachProfile): CoachAppState {
+  return {
+    skills: [],
+    eventPreferences: zoho.league ? [zoho.league] : [],
+    hasDriversLicense: null,
+    trainingProgress: null,
+    workshopTrained: null,
+    coachOnCallTrained: null,
+    experience: seedExperience(zoho),
+    stamina: seedStamina(zoho),
+    achievements: deriveAchievements(zoho),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export interface MapZohoProfileInput {
+  staff: ZohoStaffRow;
+  assignments: ZohoAssignmentRow[];
+  syncedAt: string;
+  now?: Date;
+}
+
+export function mapZohoProfile({ staff, assignments, syncedAt, now }: MapZohoProfileInput): ZohoCoachProfile {
+  const staffingHistory = mapStaffingHistory(assignments);
+  return {
+    recordId: staff.ID,
+    displayName: str(staff.Display_Name) || `${str(staff.First_Name)} ${str(staff.Last_Name)}`.trim(),
+    firstName: str(staff.First_Name),
+    lastName: str(staff.Last_Name),
+    preferredName: str(staff.Preferred_Name),
+    staffType: str(staff.Type),
+    league: str(staff.League),
+    active: bool(staff.Active),
+    age: ageFromDateOfBirth(staff.Date_of_Birth, now),
+    location: {
+      city: str(staff.Address_City),
+      region: str(staff.Address_Region),
+      country: str(staff.Address_Country_Code),
+    },
+    preferredAirport: str(staff.Preferred_Airport),
+    startingLocation: str(staff.Travel_Starting_Location),
+    calendlySlug: str(staff.Calendly_Slug),
+    firstEvent: str(staff.Debut_Hackathon),
+    metrics: {
+      assignments: num(staff.Number_of_Assignments) ?? staffingHistory.length,
+      lastAssignmentDate: date(staff.Date_of_Last_Assignment),
+      monthsSinceLastAssignment: num(staff.Months_Since_Last_Assignment),
+    },
+    staffingHistory,
+    syncedAt,
+  };
+}
+
+export function buildProfile(input: MapZohoProfileInput, existingApp?: CoachAppState): CoachProfile {
+  const zoho = mapZohoProfile(input);
+  return { id: zoho.recordId, zoho, app: existingApp ?? seedAppState(zoho) };
+}
