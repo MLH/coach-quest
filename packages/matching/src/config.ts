@@ -12,11 +12,10 @@ export interface RuleConfig {
   /** Preferred earliest departure on travel day, local hour (1.6). */
   preferredDepartureHour: number;
   trainingEventSize: { idealMin: number; idealMax: number; hardMax: number }; // 2.5/2.6
-  firstSoloSize: { ideal: number; softMax: number; hardMax: number }; // 2.11 (soft/hard PROPOSED)
+  firstSoloSize: { ideal: number; softMax: number; hardMax: number }; // 2.11
   cohortMaxTrainees: number; // 2.4
   /** Soft monthly cap for Coaches; admin may exceed (4.3). */
   coachMonthlySoftCap: number;
-  twoStaffAttendeeThreshold: number; // 5.6
   confidentCoachEvents: number; // 3.8
 }
 
@@ -30,6 +29,5 @@ export const defaultRuleConfig: RuleConfig = {
   firstSoloSize: { ideal: 500, softMax: 600, hardMax: 650 },
   cohortMaxTrainees: 3,
   coachMonthlySoftCap: 2,
-  twoStaffAttendeeThreshold: 800,
   confidentCoachEvents: 10,
 };

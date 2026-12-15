@@ -1,5 +1,5 @@
 export type AvailabilityType = "2-day" | "3-day";
-export type EventSize = "small" | "medium" | "large"; // large = 800+ attendees
+export type EventSize = "small" | "medium" | "large"; // large = 750+ attendees
 /** Zoho assignment categories. The engine only allocates "member" events. */
 export type AssignmentCategory = "member" | "other";
 export type TrainingEventType = "cohort" | "paired" | "debut";
@@ -60,7 +60,7 @@ export interface MlhEvent {
   /** Set by admin when the event is designated for training. */
   trainingType?: TrainingEventType;
   attendees: number;
-  staffRequired: 1 | 2; // 800+ attendees requires 2
+  staffRequired: 1 | 2; // 750+ attendees requires 2
   drivingRequired: boolean;
   travelCostTier: 1 | 2 | 3 | 4 | 5; // 1 = cheapest
   travelEase: 1 | 2 | 3 | 4 | 5; // 5 = easiest

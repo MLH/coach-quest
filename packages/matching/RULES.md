@@ -34,7 +34,7 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 | 1.7 | Return flights depart **4–5 h after the closing ceremony** (cleanup, dropping event boxes at FedEx). | SCORE | ✅ |
 | 1.8 | Coaches submit "home by" with each weekend (`homeBy`: a set time, or flexible). If the earliest valid return gets them home after a set time, **flag** `return_after_deadline`; don't exclude. | FLAG | ✅ |
 | 1.9 | No submission or `homeBy.mode = "flexible"` means flexible. When nothing was submitted, flag `deadline_missing_assumed_flexible` (the UI tells the coach). | FLAG | ✅ |
-| 1.11 | 🟡 Ticking **Monday** means a Monday flight home is acceptable: no `return_after_deadline` flag for a Monday return, unless a set `homeBy` time is still missed. Monday doesn't change 2-day/3-day eligibility. | FLAG | 🟡 |
+| 1.11 | Ticking **Monday** means a Monday flight home is acceptable: no `return_after_deadline` flag for a Monday return, unless a set `homeBy` time is still missed. Monday doesn't change 2-day/3-day eligibility. | FLAG | ✅ |
 | 1.10 | Flight durations, departure options and ground-transfer times are **mocked** for the MVP. | DATA | ✅ |
 
 ## 2. Training pipeline
@@ -47,39 +47,40 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 | 2.4 | **Cohort** happens at a Sat–Sun hackathon, with Friday as the training day, so trainees need Fri–Sun (`3-day`) availability. It is led by Event Staff, no senior coach is needed, and it takes at most **3 trainees**. | HARD | ✅ |
 | 2.5 | Cohort host event size: ideally 150–450 attendees; hard limit 600. | SCORE / HARD | ✅ |
 | 2.6 | **Paired** (senior leads ceremonies and workshops) and **Debut** (trainee leads, senior shadows) events: ideally 150–450 attendees. | SCORE | ✅ |
-| 2.6a | 🟡 Hard limit for paired/debut events: 600 (same as cohort). | HARD | 🟡 |
+| 2.6a | Hard limit for paired/debut events: 600 (same as cohort). | HARD | ✅ |
 | 2.7 | Paired and Debut events default to a **senior coach** as trainer. Event Staff can occasionally lead; they appear as lower-ranked suggestions. | SOLVER | ✅ |
 | 2.8 | Only coaches the admin marked `canTrain` are suggested as trainers; `wantsToTrain` ranks them higher. The **admin determines the pairs**; the engine suggests. | ADMIN | ✅ |
 | 2.9 | The admin determines which events are training events; the engine suggests candidate events. | ADMIN | ✅ |
 | 2.10 | Workshop training must be done before a coach's **Debut**. They can be allocated before finishing, flagged until done. | FLAG | ✅ |
-| 2.11 | **First Solo**: ideally ~500 attendees. 🟡 Proposed: hard limit 650, score penalty from 600 to 650. | SCORE / HARD | 🟡 |
-| 2.12 | A trainee does **not** count toward `staffRequired`; they're extra. | HARD | ✅ (interpreted from "No"; please confirm) |
-| 2.13 | 🟡 Paired and Debut may fall in the same month as each other, as long as they're on non-consecutive weekends where possible. | SOLVER | 🟡 |
+| 2.11 | **First Solo**: ideally ~500 attendees; hard limit 650, score penalty from 600 to 650. | SCORE / HARD | ✅ |
+| 2.12 | Everyone on a training event counts as staff. **Paired and Debut:** trainee + senior trainer both count. **Cohort:** the trainees (Coaches or Event Staff who need training) count. The Event Staff lead counts too. | HARD | ✅ |
+| 2.14 | If Zoho's staff count for a designated training event doesn't match the training roles (e.g. Zoho says 1 but the event is paired = 2), the engine staffs the training roles and flags the mismatch. | FLAG | ✅ |
+| 2.13 | Paired and Debut may fall in the same month as each other, as long as they're on non-consecutive weekends where possible. | SOLVER | ✅ |
 
 ## 3. Qualifications and preferences
 
 | # | Rule | Tag | Status |
 |---|---|---|---|
 | 3.1 | When `drivingRequired`, a **Coach** must have a driver's license. Event Staff are exempt. | HARD | ✅ |
-| 3.2 | If a driving-required event ends up with only unlicensed Event Staff, flag `no_driver`. | FLAG | 🟡 |
+| 3.2 | If a driving-required event ends up with only unlicensed Event Staff, flag `no_driver`. | FLAG | ✅ |
 | 3.3 | Age: ignored for now. | — | ✅ |
-| 3.4 | Language match is a **boost** only (e.g. French in Quebec/Montreal). 🟡 Spain-based events get a stronger Spanish boost. | SCORE | ✅ / 🟡 |
-| 3.5 | Hardware expertise request → boost for coaches whose `skills` include `"hardware"`. | SCORE | ✅ (skill string 🟡) |
+| 3.4 | Language match is a **boost** only (e.g. French in Quebec/Montreal). Spain-based events get a stronger Spanish boost. | SCORE | ✅ |
+| 3.5 | Hardware expertise request → boost for coaches whose `skills` include `"hardware"`. | SCORE | ✅ |
 | 3.6 | `staffPreference` request → boost; not every request can be honored. | SCORE | ✅ |
 | 3.7 | Coach-on-call trained → boost. | SCORE | ✅ |
 | 3.8 | 10+ events completed = a "confident" coach (the UI's "Senior" class label uses the same threshold, as display only). That alone doesn't make them a trainer (see 2.8). | — | ✅ |
 
-## 4. Workload and fairness (🟡 mostly proposed; 4.3 confirmed)
+## 4. Workload and fairness
 
 | # | Rule | Tag | Status |
 |---|---|---|---|
-| 4.1 | At most one event per person per weekend (no double-booking). | HARD | 🟡 |
-| 4.2 | Consecutive weekends are penalized, not blocked. | SCORE | 🟡 |
+| 4.1 | At most one event per person per weekend (no double-booking). | HARD | ✅ |
+| 4.2 | Consecutive weekends are penalized, not blocked. | SCORE | ✅ |
 | 4.3 | **Soft cap: 2 events per month for Coaches.** Admins can make exceptions based on event needs and coach willingness. | SOLVER / ADMIN | ✅ |
-| 4.3a | 🟡 The engine never proposes a 3rd event itself. If an event would otherwise go unstaffed, a capped coach appears as an *alternative* with flag `over_monthly_cap`. The cap doesn't apply to Event Staff, and training events count toward it. | FLAG | 🟡 |
-| 4.4 | Stamina lowers the score as it drops; it never excludes. | SCORE | 🟡 |
-| 4.5 | Fairness: the longer since `lastAllocationDate`, the bigger the boost. "Inactive" is **not** a hard filter based on that date (it would lock out exactly the people rotation is meant to help). | SCORE | 🟡 |
-| 4.6 | Only an explicit opt-out (`active: false`) excludes someone. | HARD | 🟡 |
+| 4.3a | The engine never proposes a 3rd event itself. If an event would otherwise go unstaffed, a capped coach appears as an *alternative* with flag `over_monthly_cap`. The cap doesn't apply to Event Staff, and training events count toward it. | FLAG | ✅ |
+| 4.4 | Stamina lowers the score as it drops; it never excludes. | SCORE | ✅ |
+| 4.5 | Fairness: the longer since `lastAllocationDate`, the bigger the boost. "Inactive" is **not** a hard filter based on that date (it would lock out exactly the people rotation is meant to help). | SCORE | ✅ |
+| 4.6 | Only an explicit opt-out (`active: false`) excludes someone. | HARD | ✅ |
 
 ## 5. Priority, solver and 2-staff events
 
@@ -88,22 +89,25 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 | 5.1 | League priority 1–5 (1 = highest, from Zoho) sets the fill order: P1 is guaranteed a 3-day coach first; P3–P5 are filled after P1 and P2. | SOLVER | ✅ |
 | 5.2 | When a person could fill two events, the **higher-priority event wins**, even if that sends a 3-day coach to a P1 2-day event over a P4 3-day event. | SOLVER | ✅ |
 | 5.3 | Ties at the same priority go to the admin with **2 proposed solutions**. | ADMIN | ✅ |
-| 5.4 | Admins can override anything, including HARD rules; the engine records what was overridden. | ADMIN | ✅ (🟡 written reason required?) |
-| 5.5 | 🟡 Training vs coverage: if a senior trainer is needed both for a training event and for a P1/P2 event, **training keeps the senior** (per "always default to a senior pair for training") and the other event is flagged. | SOLVER | 🟡 needs confirmation |
-| 5.6 | 800+ attendees → 2 staff. 🟡 Prefer one confident (10+) + one newer; two confident or Coach + Event Staff is allowed. | SOLVER | 🟡 |
-| 5.7 | 🟡 If only one of two spots can be filled, assign one and flag `understaffed`. | FLAG | 🟡 |
-| 5.8 | 🟡 Mild boost for a pair flying from the same or nearby airports. | SCORE | 🟡 |
+| 5.4 | Admins can override anything, including HARD rules; the engine records what was overridden. | ADMIN | ✅ (written reason optional) |
+| 5.5 | Training vs coverage: if a senior trainer is needed both for a training event and for a P1/P2 event, **training keeps the senior**; the other event is flagged `training_conflict`. | SOLVER | ✅ |
+| 5.6 | **750+ attendees → 2 staff.** The engine **trusts Zoho's staff count** (`staffRequired`); it doesn't recalculate it from attendees. | SOLVER | ✅ |
+| 5.6a | For 2-staff events, prefer **one confident coach (10+ events) + one newer coach**. Two confident is allowed. **Event Staff can fill a spot.** | SOLVER | ✅ |
+| 5.7 | If only one of two spots can be filled, assign one and flag `understaffed`. | FLAG | ✅ |
+| 5.8 | No boost for pairs flying from the same or nearby airports (most coaches fly in from different cities). | — | ✅ |
+| 5.10 | **Every 2-person event marks one person as lead.** **Paired:** the senior trainer leads. **Debut:** the trainee leads, always. Non-training 2-staff events: the person with the **most completed events in Zoho** (ties broken by XP). Admins can override the lead. | SOLVER / ADMIN | ✅ |
+| 5.11 | **Every 2-person assignment includes a confirmation note** for both people: who their partner is, who leads and why (paired / debut / most experienced), and a reminder to **agree on and book the same hotel**. | OUTPUT | ✅ |
 | 5.9 | Every event keeps ranked alternatives plus the reason for every choice, for admin review. | ADMIN | ✅ |
 
-## 6. Scoring and Gemini (🟡 structure proposed)
+## 6. Scoring and Gemini
 
 | # | Rule | Tag | Status |
 |---|---|---|---|
 | 6.1 | Gemini handles soft judgements, ranks **eligible** candidates, and writes plain-language explanations. It never sees or changes HARD results. | — | ✅ |
 | 6.2 | Gemini config comes from env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_BASE_URL`. | — | ✅ |
-| 6.3 | 🟡 A deterministic score (allocation, travel, eligibility) drives the solver. Gemini re-ranks each event's top candidates and can adjust a score by at most ±0.15. | SOLVER | 🟡 |
-| 6.4 | 🟡 Default weights: allocation 0.30, travel 0.35, eligibility 0.35. Admins can configure them. | SCORE | 🟡 |
-| 6.5 | 🟡 If Gemini fails or times out, fall back to the deterministic ranking and flag `llm_unavailable`. | FLAG | 🟡 |
+| 6.3 | A deterministic score (allocation, travel, eligibility) drives the solver. Gemini re-ranks each event's top candidates and can adjust a score by at most ±0.15. | SOLVER | ✅ |
+| 6.4 | Default weights: allocation 0.30, travel 0.35, eligibility 0.35. Admins can configure them. | SCORE | ✅ |
+| 6.5 | If Gemini fails or times out, fall back to the deterministic ranking and flag `llm_unavailable`. | FLAG | ✅ |
 
 ## Flags the engine emits
 
@@ -111,7 +115,5 @@ Status: ✅ = confirmed in interview (2026-12-15). 🟡 = **PROPOSED DEFAULT**, 
 
 ## Open questions
 
-1. Rule 5.5: does training or league priority win a contested senior coach?
-2. Rule 2.12: confirm trainees are extra, on top of `staffRequired`.
-3. Is `trainingProgress` (0–100) replaced by `completedTrainingStage`, or does it mean something else?
-4. Gemini API format: is "Gemini 4 Carbon" served at a standard Gemini `generateContent` endpoint or through an internal gateway?
+1. Is `trainingProgress` (0–100) replaced by `completedTrainingStage`, or does it mean something else?
+2. Gemini API format: is "Gemini 4 Carbon" served at a standard Gemini `generateContent` endpoint or through an internal gateway?

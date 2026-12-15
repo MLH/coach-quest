@@ -68,6 +68,8 @@ export interface CandidateScore {
 
 export interface SlotProposal {
   role: SlotRole;
+  /** Zoho lead marker: senior on paired, trainee on debut, else most experienced (RULES.md 5.10). */
+  lead: boolean;
   coachId: string | null; // null = could not fill
   score?: CandidateScore;
   /** Ranked alternatives for admin override. */
@@ -77,6 +79,11 @@ export interface SlotProposal {
 export interface EventProposal {
   eventId: string;
   slots: SlotProposal[];
+  /**
+   * Assignment confirmation note for 2-person events (RULES.md 5.11): partner,
+   * who leads and why, and a reminder to book the same hotel. Absent for solo events.
+   */
+  confirmationNote?: string;
   flags: AllocationFlag[];
 }
 

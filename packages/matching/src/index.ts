@@ -69,6 +69,7 @@ export async function runAllocation(
       eventId: e.id,
       slots: Array.from({ length: e.staffRequired }, () => ({
         role: "staff" as const,
+        lead: false,
         coachId: null,
         alternatives: [],
       })),

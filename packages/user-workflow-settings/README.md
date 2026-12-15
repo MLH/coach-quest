@@ -50,11 +50,16 @@ Questions for Ro:
 | ⬜ | **Ties** at the same priority: show the **2 proposed solutions** side by side; the admin picks one. |
 | ⬜ | **Training suggestions**: the engine suggests training events and trainer–trainee pairs; the admin decides. |
 | ⬜ | Admin settings: mark coaches `canTrain`; designate an event's `trainingType`. |
-| ⬜ | **Overrides**: the admin can override anything, including hard rules and the **soft cap of 2 events per coach per month**. Overrides are recorded (`admin_override`, `over_monthly_cap`). Should a written reason be required? |
+| ⬜ | **Overrides**: the admin can override anything, including hard rules and the **soft cap of 2 events per coach per month**. Overrides are recorded (`admin_override`, `over_monthly_cap`), with an **optional** written reason. |
+| ⬜ | **Lead marker:** every 2-person event marks one person as lead (senior on paired, **trainee on debut**, most experienced otherwise). The admin can change who is lead. New `SlotProposal.lead` field. |
 | ⬜ | Show flags: `return_after_deadline`, `consecutive_weekend`, `no_driver`, `understaffed`, `unstaffed`, `training_conflict`, `llm_unavailable`. |
+
+| ⬜ | **Assignment confirmation notes:** for 2-person events the engine returns `EventProposal.confirmationNote` (partner, who leads and why, "agree on and book the same hotel"). It should reach both coaches with their allocation notice and tie into the "paired-coach reminders" checklist item. |
 
 ## 4. Outside `packages/` (Ro or repo admin)
 
 | ⬜ | Item |
 |---|---|
+| ⬜ | `MlhEvent.staffRequired` is typed `1 \| 2`, but cohort events can have up to 3 trainees + a lead, all counting as staff. Widen it to `number`? |
+| ⬜ | `docs/project-plan.md` says events with 800+ attendees need 2 staff; the confirmed threshold is **750+** (2 Coaches). The shared type comments are updated. |
 | ⬜ | Add `/packages/user-workflow-settings/ @rosendopili` to `.github/CODEOWNERS` so this folder requests Ro's review automatically. (Bea isn't editing files outside `packages/`.) |
