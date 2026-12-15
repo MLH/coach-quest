@@ -12,7 +12,7 @@ function blank(weekendStart: string): AvailabilitySubmission {
   return {
     weekendStart,
     days: [],
-    homeBy: { mode: "flexible" },
+    homeBy: null,
     note: "",
     submittedAt: new Date().toISOString(),
   };
@@ -43,7 +43,7 @@ export function AvailabilityCard({ profile, onSave }: AvailabilityCardProps) {
     });
   };
 
-  const setHomeBy = (weekendStart: string, homeBy: HomeBy) => update(weekendStart, { homeBy });
+  const setHomeBy = (weekendStart: string, homeBy: HomeBy | null) => update(weekendStart, { homeBy });
 
   const dirty = Object.keys(draft).length > 0;
   const save = () => {
@@ -67,7 +67,9 @@ export function AvailabilityCard({ profile, onSave }: AvailabilityCardProps) {
       {weekends.map((weekendStart) => {
         const entry = entryFor(weekendStart);
         const sunday = dayDate(weekendStart, "sun");
-        const flexible = entry.homeBy.mode === "flexible";
+        const homeBy = entry.homeBy;
+        const flexible = homeBy?.mode === "flexible";
+        const timed = homeBy?.mode === "time";
         return (
           <div key={weekendStart} className={`avail-row${entry.days.length > 0 ? " avail-row--open" : ""}`}>
             <div className="avail-row__head">
@@ -100,52 +102,59 @@ export function AvailabilityCard({ profile, onSave }: AvailabilityCardProps) {
 
               <div className="chip-row">
                 <span className="card__label">MUST BE HOME BY</span>
-              <button
-                type="button"
-                className={`chip chip--button${flexible ? " chip--on" : ""}`}
-                aria-pressed={flexible}
-                onClick={() =>
-                  setHomeBy(weekendStart, flexible ? { mode: "time", time: "18:00", timeZone: localTimeZone() } : { mode: "flexible" })
-                }
-              >
-                Flexible
-              </button>
-              {entry.homeBy.mode === "time" ? (
-                <>
-                  <input
-                    type="time"
-                    className="field field--inline"
-                    aria-label={`Must be home by, weekend of ${weekendStart}`}
-                    value={entry.homeBy.time}
-                    onChange={(event) =>
-                      setHomeBy(weekendStart, {
-                        mode: "time",
-                        time: event.target.value,
-                        timeZone: entry.homeBy.mode === "time" ? entry.homeBy.timeZone : localTimeZone(),
-                      })
-                    }
-                    data-field="home-by-time"
-                  />
-                  <select
-                    className="field field--inline"
-                    aria-label={`Time zone for the return time, weekend of ${weekendStart}`}
-                    value={entry.homeBy.mode === "time" ? entry.homeBy.timeZone : localTimeZone()}
-                    onChange={(event) =>
-                      setHomeBy(weekendStart, {
-                        mode: "time",
-                        time: entry.homeBy.mode === "time" ? entry.homeBy.time : "18:00",
-                        timeZone: event.target.value,
-                      })
-                    }
-                  >
-                    {[localTimeZone(), ...TIME_ZONES.filter((zone) => zone !== localTimeZone())].map((zone) => (
-                      <option key={zone} value={zone}>
-                        {zone}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : null}
+                <button
+                  type="button"
+                  className={`chip chip--button${flexible ? " chip--on" : ""}`}
+                  aria-pressed={flexible}
+                  onClick={() => setHomeBy(weekendStart, flexible ? null : { mode: "flexible" })}
+                >
+                  Flexible
+                </button>
+                <button
+                  type="button"
+                  className={`chip chip--button${timed ? " chip--on" : ""}`}
+                  aria-pressed={timed}
+                  onClick={() =>
+                    setHomeBy(
+                      weekendStart,
+                      timed ? null : { mode: "time", time: "18:00", timeZone: localTimeZone() },
+                    )
+                  }
+                >
+                  Set a time
+                </button>
+                {homeBy?.mode === "time" ? (
+                  <>
+                    <input
+                      type="time"
+                      className="field field--inline"
+                      aria-label={`Must be home by, weekend of ${weekendStart}`}
+                      value={homeBy.time}
+                      onChange={(event) =>
+                        setHomeBy(weekendStart, {
+                          mode: "time",
+                          time: event.target.value,
+                          timeZone: homeBy.timeZone,
+                        })
+                      }
+                      data-field="home-by-time"
+                    />
+                    <select
+                      className="field field--inline"
+                      aria-label={`Time zone for the return time, weekend of ${weekendStart}`}
+                      value={homeBy.timeZone}
+                      onChange={(event) =>
+                        setHomeBy(weekendStart, { mode: "time", time: homeBy.time, timeZone: event.target.value })
+                      }
+                    >
+                      {[localTimeZone(), ...TIME_ZONES.filter((zone) => zone !== localTimeZone())].map((zone) => (
+                        <option key={zone} value={zone}>
+                          {zone}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : null}
               </div>
             </div>
           </div>

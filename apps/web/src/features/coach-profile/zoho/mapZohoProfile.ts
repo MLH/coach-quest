@@ -172,6 +172,7 @@ export function deriveAchievements(zoho: ZohoCoachProfile): Achievement[] {
 export function seedAppState(zoho: ZohoCoachProfile): CoachAppState {
   return {
     skills: [],
+    customSkills: [],
     eventPreferences: zoho.league ? [zoho.league] : [],
     hasDriversLicense: null,
     trainingProgress: null,

@@ -19,6 +19,7 @@ export type CoachSkill =
   | "hardware"
   | "web"
   | "ml"
+  | "ai"
   | "mobile"
   | "data"
   | "design"
@@ -61,7 +62,12 @@ export interface AvailabilitySubmission {
   /** The Friday of that weekend, ISO date. */
   weekendStart: string;
   days: AvailabilityDay[];
-  homeBy: HomeBy;
+  /**
+   * Null until the coaCh answers it — neither "flexible" nor a return time is
+   * assumed, because guessing "flexible" would promise an open weekend they did
+   * not agree to.
+   */
+  homeBy: HomeBy | null;
   note: string;
   submittedAt: string;
 }
@@ -111,6 +117,11 @@ export interface Achievement {
 export interface CoachAppState {
   /* Matching inputs */
   skills: CoachSkill[];
+  /**
+   * Skills the coaCh typed themselves, at most `MAX_CUSTOM_SKILLS`, kept apart
+   * from `skills` so the fixed vocabulary stays closed for matching.
+   */
+  customSkills: string[];
   eventPreferences: string[];
   hasDriversLicense: boolean | null;
   /* Progress shown on the card */
@@ -148,5 +159,8 @@ export interface CoachProfileSnapshot {
  * or is derived, so it cannot be edited by construction rather than by convention.
  */
 export type CoachProfileEdits = Partial<
-  Pick<CoachAppState, "skills" | "eventPreferences" | "hasDriversLicense" | "availability" | "photo">
+  Pick<
+    CoachAppState,
+    "skills" | "customSkills" | "eventPreferences" | "hasDriversLicense" | "availability" | "photo"
+  >
 >;
