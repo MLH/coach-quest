@@ -1,7 +1,10 @@
-// The map's sprites are pixel art, like the terrain they stand on: rows of cells
-// in a small shared palette, drawn as flat rects with crisp edges. There are no
-// outlines — form comes from a second tone one step darker — so a sprite reads as
-// part of the ground rather than a sticker on top of it.
+// The map's sprites are pixel art, and they are pixel art on the same grid the
+// map itself is drawn on: one cell of a sprite is `PIXEL` screen pixels, which is
+// also the size of one pixel of the rasterized terrain. Everything on the map is
+// therefore equally chunky, at every zoom.
+
+/** Screen pixels per sprite cell, and per terrain pixel. */
+export const PIXEL = 3;
 
 const PALETTE: Record<string, string> = {
   r: "var(--map-sprite-roof)",
@@ -13,6 +16,8 @@ const PALETTE: Record<string, string> = {
   y: "var(--mlh-yellow)",
   p: "var(--map-cliff-dark)",
   o: "var(--map-rock-dark)",
+  k: "var(--map-sprite-card)",
+  K: "var(--map-sprite-card-dark)",
   f: "currentColor",
 };
 
@@ -36,71 +41,53 @@ function sprite(rows: string[]): Sprite {
   return { width: Math.max(...rows.map((row) => row.length)), height: rows.length, runs };
 }
 
-// The destination: a venue with a pitched roof, lit windows, an open door and a
-// pennant, on a strip of its own shadow.
-export const VENUE_SPRITE = sprite([
-  "..........p.............",
-  "..........pyyyyy........",
-  "..........pyyyy.........",
-  "..........p.............",
-  "..........p.............",
-  "..........p.............",
-  "...........rR...........",
-  "..........rrRR..........",
-  ".........rrrRRR.........",
-  "........rrrrRRRR........",
-  ".......rrrrrRRRRR.......",
-  "......rrrrrrRRRRRR......",
-  ".....rrrrrrrRRRRRRR.....",
-  "....rrrrrrrrRRRRRRRR....",
-  "...rrrrrrrrrRRRRRRRRR...",
-  "..rrrrrrrrrrRRRRRRRRRR..",
-  ".rrrrrrrrrrrRRRRRRRRRRR.",
-  "...ccccccccccccccCCCC...",
-  "...ccssssciiiisssCCCC...",
-  "...ccssssciiiisssCCCC...",
-  "...ccssssciiiisssCCCC...",
-  "...ccccccciiiicccCCCC...",
-  "...ccccccciiiicccCCCC...",
-  "...ccccccciiiicccCCCC...",
-  "...ccccccciiiicccCCCC...",
-  "........................",
-]);
+// The destination: the university hosting the event, with a wide facade, a
+// raised pediment, lit bays and a stepped entrance.
+export const VENUE_ROWS: string[] = [
+  "..........RR..........",
+  ".........rrrr.........",
+  "......rrrrrrrrrr......",
+  "......rrrrrrrrrr......",
+  "......rrrrrrrrrr......",
+  "rrrrrrRRRRRRRRRRrrrrrr",
+  "rrrrrrrrrrrrrrrrrrrrrr",
+  "RRRRRRRRRRRRRRRRRRRRRR",
+  ".CccccCcccCcccCccCCCC.",
+  ".CssccCssyyyycCssCCCC.",
+  ".CssccCsCiiiiCCssCCCC.",
+  ".CssccCsCiiiiCCssCCCC.",
+  ".CssscCcCiiiiCCcCCCCC.",
+  ".CssscCcCiiiiCCcCCCCC.",
+  ".CssscCcCiiiiCCcCCCCC.",
+  ".CccccCcCiiiiCCccCCCC.",
+  ".CccccCcCiiiiCCccCCCC.",
+  ".......CCCCCCCC.......",
+  ".....CCCCCCCCCCCC.....",
+  "...CCCCCCCCCCCCCCCC...",
+  ".oooooooooooooooooooo.",
+];
 
 // The coaCh in transit: an airliner seen from above, nose along +x, so its
 // rotation is the heading along the route.
-export const AIRLINER_SPRITE = sprite([
-  "..........................",
-  "..........................",
-  "......cccc................",
-  "......ccccc...............",
-  "......cccccc..............",
-  "......cccccc..............",
-  ".......cccccc.............",
-  ".......cccccc.............",
-  ".cccc..ccccccc............",
-  ".cccc...cCCCcc............",
-  ".cccc...cCCCcc............",
-  "..cccccccccccccccc........",
-  "cccccccccccccccciiccc.....",
-  "cccyyyyyyyyyyyyyiiccc.....",
-  "cccccccccccccccciiccc.....",
-  "..CCCCCCCCCCCCCCCC........",
-  ".cccc...cCCCcc............",
-  ".cccc...cccccc............",
-  ".cccc..ccccccc............",
-  ".......cccccc.............",
-  ".......cccccc.............",
-  "......cccccc..............",
-  "......cccccc..............",
-  "......ccccc...............",
-  "......cccc................",
-  "..........................",
-]);
+export const AIRLINER_ROWS: string[] = [
+  ".....cccc.............",
+  ".....ccccc............",
+  "ccc...ccccc...........",
+  "ccc...cCCCcc..........",
+  ".......CCC............",
+  ".ccccccccccccccc......",
+  "cccccccccccccciicc....",
+  "cccyyyyyyyyyyyiiccc...",
+  "cccccccCCCcccciicc....",
+  "cccCCCcCCCccCCCC......",
+  "ccc...ccccc...........",
+  ".....ccccc............",
+  ".....cccc.............",
+];
 
 // A milestone signpost. The pennant is the sprite's only `currentColor` cell, so
 // the milestone's state colours it.
-export const SIGNPOST_SPRITE = sprite([
+export const SIGNPOST_ROWS: string[] = [
   "..pffff",
   "..pffff",
   "..pfff.",
@@ -111,4 +98,22 @@ export const SIGNPOST_SPRITE = sprite([
   "..p....",
   "..p....",
   ".ooo...",
-]);
+];
+
+// The event pack, travelling its own road to the event rather than with the coaCh.
+export const PARCEL_ROWS: string[] = [
+  "KKKKKyyKKKKK",
+  "kkkkkyykkkkk",
+  "kkkkkyykkkkk",
+  "kkkkkyykkkkk",
+  "kkkkkyykkkkk",
+  "kkkkkyykkkkk",
+  "kkkkkyykkkkk",
+  "KKKKKKKKKKKK",
+  ".oooooooooo.",
+];
+
+export const VENUE_SPRITE = sprite(VENUE_ROWS);
+export const AIRLINER_SPRITE = sprite(AIRLINER_ROWS);
+export const SIGNPOST_SPRITE = sprite(SIGNPOST_ROWS);
+export const PARCEL_SPRITE = sprite(PARCEL_ROWS);

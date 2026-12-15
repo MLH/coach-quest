@@ -263,4 +263,20 @@ describe("event location for the map", () => {
     });
     expect(stub.zoho.staffingHistory[0].eventCoordinates).toBeNull();
   });
+
+  it("carries the event pack's status, and leaves it unset when the import has none", () => {
+    const moving = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Event_Pack_Status: "In Transit" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(moving.zoho.staffingHistory[0].eventPack).toBe("in_transit");
+
+    const unknownStatus = buildProfile({
+      staff: mira,
+      assignments: [withEvent({ Event_Pack_Status: "somewhere in Ohio" })],
+      syncedAt: "2026-12-15T00:00:00.000Z",
+    });
+    expect(unknownStatus.zoho.staffingHistory[0].eventPack).toBeUndefined();
+  });
 });

@@ -60,6 +60,8 @@
   --map-sprite-roof: #d4653f;
   --map-sprite-roof-dark: #a4462b;
   --map-sprite-ink: #35414a;
+  --map-sprite-card: #c98d4a;
+  --map-sprite-card-dark: #a06c33;
 
   --node-locked: var(--mlh-grey-50);
   --node-available: var(--mlh-yellow);

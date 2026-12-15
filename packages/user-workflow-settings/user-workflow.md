@@ -78,7 +78,7 @@ Status: ✅ agreed and built in the engine · 🖥 app screen to build (Ro) · �
 |---|---|
 | Travel approval, then the coaCh books travel. Return flight 4–5 hours after closing ceremony (cleanup, FedEx drop-off). Status: approved > travel_booked. | ✅ (timing) 📋 🖥 |
 | Book the pre-event call (Calendly), target 14 days before the event. Status: call_booked. | 📋 🖥 |
-| Event checklist: print the hackathon checklist, shipments, T-shirts, MLHer cartoons, sponsor activations, paired-coaCh reminders. | 📋 🖥 |
+| Event checklist: print the hackathon checklist and confirm sponsor activations. Equipment ships separately as an event pack. | 📋 🖥 |
 
 ### 7. Event and after
 

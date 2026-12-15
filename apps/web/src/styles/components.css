@@ -805,7 +805,52 @@
 }
 
 .quest__label {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quest__tick--staff {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mlh-grey-50);
+  cursor: default;
+}
+
+.pack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pack__status {
+  font-size: 14px;
+  color: var(--mlh-white);
+}
+
+.pack__hint {
+  font-size: 14px;
+  color: var(--mlh-grey-25);
+}
+
+/* The event pack's five stops, filled as far as the parcel has got. */
+.pack-track {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.pack-track__step {
+  width: 28px;
+  height: 4px;
+  border-radius: var(--radius-interactive);
+  background: var(--mlh-grey-75);
+}
+
+.pack-track__step--on {
+  background: var(--map-sprite-card);
 }
 
 .quest__kind {
@@ -814,9 +859,29 @@
 }
 
 /* The journey: a dashed flight line, the task nodes along it, and the sprite. */
+.map__source {
+  display: none;
+}
+
+.map__terrain {
+  image-rendering: pixelated;
+}
+
 .map__journey-line {
   stroke: var(--mlh-white);
   opacity: 0.85;
+}
+
+/* The event pack's road: a second, quieter line with its own parcel on it. */
+.map__pack-line {
+  stroke: var(--map-sprite-card-dark);
+  opacity: 0.9;
+  stroke-linecap: round;
+}
+
+.map__traveller-shadow {
+  fill: var(--map-sprite-ink);
+  opacity: 0.22;
 }
 
 /* Sprites carry their own fills; only the signpost pennant follows the state. */

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CoachDirectoryEntry, CoachProfile } from "@coach-quest/shared";
-import { ALLOCATION_STAGES, JOURNEY_CHECKLIST } from "@coach-quest/shared";
+import { ALLOCATION_STAGES, JOURNEY_CHECKLIST, eventPackProgress, eventPackStatusLabel } from "@coach-quest/shared";
 import { readJourneyProgress, setJourneyProgress } from "./data/journeyProgress";
 import { WorldMap, type MapPin } from "./components/WorldMap";
 import { CoachDirectory } from "./components/CoachDirectory";
@@ -94,6 +94,16 @@ export function CoachMapPage({
 
   const milestoneList = JOURNEY_CHECKLIST.map((task) => ({ ...task, done: doneTasks.includes(task.key) }));
 
+  // The event pack ships separately. Nothing records it yet, so an event without
+  // a status reads as not started rather than pretending the box is moving.
+  const packStatus = next?.eventPack ?? "not_started";
+  const pack = next
+    ? {
+        status: eventPackStatusLabel(packStatus),
+        progress: eventPackProgress(packStatus),
+      }
+    : null;
+
   const toggleTask = (key: string) => {
     const nextDone = doneTasks.includes(key) ? doneTasks.filter((entry) => entry !== key) : [...doneTasks, key];
     setDoneTasks(nextDone);
@@ -107,6 +117,7 @@ export function CoachMapPage({
           to: { lat: destination.lat, lon: destination.lon },
           milestones: milestoneList,
           destination: next.eventName,
+          pack,
         }
       : null;
 
@@ -173,23 +184,54 @@ export function CoachMapPage({
                       !task.done && milestoneList.findIndex((entry) => !entry.done) === index ? " quest__step--next" : ""
                     }`}
                   >
-                    <button
-                      type="button"
-                      className="quest__tick"
-                      aria-pressed={task.done}
-                      aria-label={`${task.label}${task.done ? ", done" : ""}`}
-                      onClick={() => toggleTask(task.key)}
-                    >
-                      {task.done ? "★" : index + 1}
-                    </button>
-                    <span className="quest__label">{task.label}</span>
+                    {task.owner === "coach" ? (
+                      <button
+                        type="button"
+                        className="quest__tick"
+                        aria-pressed={task.done}
+                        aria-label={`${task.label}${task.done ? ", done" : ""}`}
+                        onClick={() => toggleTask(task.key)}
+                      >
+                        {task.done ? "★" : index + 1}
+                      </button>
+                    ) : (
+                      <span className="quest__tick quest__tick--staff" title="MLH closes this one" aria-hidden>
+                        {task.done ? "★" : index + 1}
+                      </span>
+                    )}
+                    <div className="quest__label">
+                      <span>{task.label}</span>
+                      <span className="quest__kind">{task.detail}</span>
+                    </div>
                   </li>
                 ))}
               </ol>
               <p className="card__note">
-                Tick a milestone and the coaCh&apos;s sprite moves along the flight line. Progress is kept in this browser
-                until Core records an allocation&apos;s checklist, which is where it belongs.
+                A coaCh ticks their own tasks; MLH&apos;s are theirs to close. The aircraft steps from flag to flag as
+                each one lands. Progress is kept in this browser until Core records an allocation&apos;s checklist,
+                which is where it belongs.
               </p>
+            </div>
+          ) : null}
+
+          {next ? (
+            <div>
+              <p className="card__label">EVENT PACK</p>
+              <div className="pack">
+                <p className="pack__status">{pack ? pack.status : "Not started"}</p>
+                <p className="pack__hint">
+                  The equipment for {next.eventName} ships from the MLH store to the venue on its own road, separately
+                  from the coaCh.
+                </p>
+                <div className="pack-track" aria-hidden>
+                  {[0, 1, 2, 3, 4].map((step) => (
+                    <span
+                      key={step}
+                      className={`pack-track__step${pack && pack.progress * 4 >= step - 0.01 ? " pack-track__step--on" : ""}`}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           ) : null}
         </section>
