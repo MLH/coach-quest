@@ -1,0 +1,46 @@
+/* Mirrors design/tokens.json. Use these variables; never hard-code hex values. */
+:root {
+  /* Brand */
+  --mlh-red: #e73427;
+  --mlh-blue: #1d539f;
+  --mlh-yellow: #f8b92a;
+  --mlh-navy: #102f4c;
+  --mlh-black: #242425;
+  --mlh-white: #f2f3f2;
+  --mlh-orange: #f57f2d;
+  --mlh-purple: #a453a0;
+  --mlh-green: #3aba96;
+  --mlh-grey-10: #e6e7e8;
+  --mlh-grey-25: #c7c8ca;
+  --mlh-grey-50: #939598;
+  --mlh-grey-75: #636466;
+  --mlh-grey-85: #4d4d4f;
+
+  /* Semantic */
+  --color-bg: var(--mlh-navy);
+  --color-surface: var(--mlh-black);
+  --color-text: var(--mlh-white);
+  --color-muted: var(--mlh-grey-25);
+  --color-border: var(--mlh-grey-75);
+  --color-primary: var(--mlh-red);
+  --color-secondary: var(--mlh-blue);
+  --color-xp: var(--mlh-yellow);
+  --color-stamina: var(--mlh-green);
+  --color-warning: var(--mlh-orange);
+  --color-badge: var(--mlh-purple);
+
+  /* Map node states */
+  --node-locked: var(--mlh-grey-50);
+  --node-available: var(--mlh-yellow);
+  --node-assigned: var(--mlh-blue);
+  --node-in-progress: var(--mlh-orange);
+  --node-cleared: var(--mlh-green);
+
+  /* Space / radius / type */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 16px; --radius-pill: 999px;
+  --font-display: "Press Start 2P", "Courier New", monospace;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --shadow-pixel: 0 4px 0 rgba(0, 0, 0, 0.45);
+}
