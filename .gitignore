@@ -5,3 +5,7 @@ dist
 
 # Real Zoho staff data, generated locally by `npm run sync:zoho`. Never commit it.
 apps/web/public/zoho-profiles.json
+
+# Cartoons and photos the sync downloads. Only the sample pixel portraits ship.
+apps/web/public/coach-art/*
+!apps/web/public/coach-art/sample-*.svg

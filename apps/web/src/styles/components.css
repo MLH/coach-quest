@@ -214,15 +214,21 @@
   border-radius: var(--radius-md);
 }
 
+/* Real cartoons are square (2362x2355) with their own background and a white
+   sticker outline, so the panel stops painting MLH blue behind them. */
+.avatar-panel--art {
+  padding: 0;
+  background: var(--mlh-white);
+}
+
 .avatar-panel__photo {
   display: block;
   width: 100%;
-  max-width: 120px;
-  height: auto;
-  background: var(--mlh-white);
-  border: 2px solid var(--mlh-black);
-  border-radius: var(--radius-sm);
-  image-rendering: pixelated;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: var(--mlh-grey-10);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-md);
 }
 
 .avatar-panel__initials {

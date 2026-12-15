@@ -45,7 +45,7 @@ export function AvatarPanel({ profile, onPhoto }: AvatarPanelProps) {
 
   return (
     <div>
-      <div className="avatar-panel">
+      <div className={`avatar-panel${source === "initials" ? "" : " avatar-panel--art"}`}>
         <div>
           {source === "initials" ? (
             <p className="avatar-panel__initials" aria-hidden>
@@ -60,6 +60,8 @@ export function AvatarPanel({ profile, onPhoto }: AvatarPanelProps) {
               className="avatar-panel__photo"
               src={src}
               alt={source === "cartoon" ? `${profile.zoho.displayName} cartoon` : `${profile.zoho.displayName}`}
+              loading="lazy"
+              decoding="async"
             />
           )}
           {source !== "cartoon" ? (
