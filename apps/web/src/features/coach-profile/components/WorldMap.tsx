@@ -41,9 +41,22 @@ export interface MapRoute {
   label?: string;
 }
 
+/**
+ * A coaCh's journey to one event: the line from home to the venue, the task
+ * nodes along it, and the sprite that walks them as they are ticked off.
+ */
+export interface JourneyData {
+  from: { lat: number; lon: number };
+  to: { lat: number; lon: number };
+  /** In order; the sprite stands on the last completed one. */
+  milestones: { key: string; label: string; done: boolean }[];
+  destination: string;
+}
+
 interface WorldMapProps {
   pins: MapPin[];
   routes?: MapRoute[];
+  journey?: JourneyData | null;
   selectedId?: string;
   onSelect?: (id: string) => void;
 }
@@ -53,7 +66,7 @@ interface WorldMapProps {
  * under a darker edge, with the three staffing regions as zooms. Pins are real
  * DOM nodes so they can be focused and announced — the land is only a backdrop.
  */
-export function WorldMap({ pins, routes = [], selectedId, onSelect }: WorldMapProps) {
+export function WorldMap({ pins, routes = [], journey = null, selectedId, onSelect }: WorldMapProps) {
   const [region, setRegion] = useState<RegionKey>("world");
 
   const zoom = useMemo(() => {
@@ -63,6 +76,42 @@ export function WorldMap({ pins, routes = [], selectedId, onSelect }: WorldMapPr
     const scale = Math.min(MAP_WIDTH / (bottomRight.x - topLeft.x), MAP_HEIGHT / (bottomRight.y - topLeft.y));
     return { scale, x: -topLeft.x * scale, y: -topLeft.y * scale };
   }, [region]);
+
+  /**
+   * The journey is a quadratic arc, not a straight line, so the milestone nodes
+   * have somewhere to sit and the route reads as travel rather than a vector.
+   */
+  const line = useMemo(() => {
+    if (!journey) return null;
+    const from = project(journey.from.lat, journey.from.lon);
+    const to = project(journey.to.lat, journey.to.lon);
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const control = { x: (from.x + to.x) / 2 - dy * 0.16, y: (from.y + to.y) / 2 + dx * 0.16 };
+    const pointAt = (t: number) => {
+      const rest = 1 - t;
+      return {
+        x: rest * rest * from.x + 2 * rest * t * control.x + t * t * to.x,
+        y: rest * rest * from.y + 2 * rest * t * control.y + t * t * to.y,
+      };
+    };
+    const steps = journey.milestones.length;
+    const nodes = journey.milestones.map((milestone, index) => ({
+      ...milestone,
+      at: pointAt((index + 1) / (steps + 1)),
+    }));
+    const done = journey.milestones.filter((milestone) => milestone.done).length;
+    return {
+      path: `M${from.x} ${from.y}Q${control.x} ${control.y} ${to.x} ${to.y}`,
+      from,
+      to,
+      nodes,
+      traveller: pointAt(done / (steps + 1)),
+      /** Which way the plane points: along the chord, nose toward the event. */
+      heading: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90,
+      done,
+    };
+  }, [journey]);
 
   const counts = useMemo(() => {
     const tally: Record<string, number> = { world: 0, "north-america": 0, europe: 0, apac: 0 };
@@ -233,6 +282,45 @@ export function WorldMap({ pins, routes = [], selectedId, onSelect }: WorldMapPr
               </g>
             );
           })}
+
+          {line && journey ? (
+            <g className="map__journey">
+              <path
+                className="map__journey-line"
+                d={line.path}
+                fill="none"
+                strokeWidth={1.6 / zoom.scale}
+                strokeDasharray={`${5 / zoom.scale} ${4 / zoom.scale}`}
+              />
+              {line.nodes.map((node, index) => (
+                <g key={node.key} transform={`translate(${node.at.x} ${node.at.y})`}>
+                  <circle
+                    className={`map__milestone${node.done ? " map__milestone--done" : ""}${
+                      !node.done && index === line.done ? " map__milestone--next" : ""
+                    }`}
+                    r={3.4 / zoom.scale}
+                    strokeWidth={1.2 / zoom.scale}
+                  />
+                  <title>{`${index + 1}. ${node.label}${node.done ? " (done)" : ""}`}</title>
+                </g>
+              ))}
+              {/* The coaCh themselves, scaled so they read the same at any zoom. */}
+              <g
+                className="map__traveller"
+                transform={`translate(${line.traveller.x} ${line.traveller.y}) scale(${3.2 / zoom.scale}) rotate(${line.heading})`}
+                style={{ transition: "transform 600ms ease" }}
+              >
+                <title>{`${journey.destination}: ${line.done} of ${journey.milestones.length} tasks done`}</title>
+                <g className="map__plane">
+                  <rect x="-6" y="-1.4" width="12" height="2.8" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.7" />
+                  <rect x="-1" y="-4.6" width="2.4" height="9.2" fill="var(--mlh-yellow)" stroke="var(--mlh-black)" strokeWidth="0.7" />
+                  <rect x="-4.6" y="-3.2" width="1.8" height="6.4" fill="var(--mlh-white)" stroke="var(--mlh-black)" strokeWidth="0.7" />
+                  <rect x="5" y="-1.6" width="1.6" height="3.2" fill="var(--mlh-red)" stroke="var(--mlh-black)" strokeWidth="0.7" />
+                </g>
+              </g>
+            </g>
+          ) : null}
+
         </g>
       </svg>
 

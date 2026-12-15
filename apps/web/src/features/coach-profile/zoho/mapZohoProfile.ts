@@ -54,6 +54,9 @@ export interface ZohoLookup {
 }
 
 export interface ZohoAssignmentRow {
+  Hotel_Address_City?: ZohoValue;
+  Hotel_Address_Region?: ZohoValue;
+  Hotel_Address_Country?: ZohoValue;
   ID: string;
   Type?: ZohoValue;
   Lead?: ZohoValue;
@@ -142,6 +145,11 @@ export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] 
         role: str(row.Type),
         lead: bool(row.Lead),
         partners: (row.Events?.Event_Specifics_List ?? []).map((partner) => partner.Name).filter(Boolean),
+        eventLocation: {
+          city: str(row.Hotel_Address_City),
+          region: str(row.Hotel_Address_Region),
+          country: str(row.Hotel_Address_Country),
+        },
       };
     })
     .filter((record): record is StaffingRecord => record !== null)
