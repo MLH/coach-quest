@@ -71,6 +71,8 @@ export function useCoachProfiles(): CoachProfilesController {
           preferredName: coach.zoho.preferredName,
           league: coach.zoho.league,
           assignments: coach.zoho.metrics.assignments,
+          countryCode: coach.zoho.location.country,
+          subdivision: coach.zoho.location.region,
         })),
         source: "synthetic",
         generatedAt: snapshot.generatedAt,

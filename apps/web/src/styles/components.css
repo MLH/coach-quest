@@ -674,3 +674,64 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Overworld map: continents are tiles on flat ocean, and the region chips zoom
+   by scaling the group rather than swapping art, so pins keep their places. */
+.map {
+  gap: var(--space-3);
+}
+
+.map__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.map__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  background: var(--map-ocean);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-md);
+  image-rendering: pixelated;
+}
+
+.map__zoom {
+  transform-origin: 0 0;
+  transition: transform 420ms ease;
+}
+
+.map__pin circle {
+  fill: var(--map-pin);
+  stroke: var(--mlh-black);
+  stroke-width: 1.2;
+}
+
+.map__pin--mine circle {
+  fill: var(--map-pin-mine);
+  stroke: var(--mlh-red);
+  stroke-width: 2;
+}
+
+.map__pin--active circle {
+  fill: var(--mlh-red);
+  stroke: var(--mlh-white);
+}
+
+.map__pin:hover circle,
+.map__pin:focus-visible circle {
+  fill: var(--mlh-orange);
+}
+
+.map__pin:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map__zoom {
+    transition: none;
+  }
+}

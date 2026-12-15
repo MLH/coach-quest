@@ -97,6 +97,8 @@ function directoryEntries(snapshot) {
       preferredName: str(row.Preferred_Name),
       league: str(row.League),
       assignments: Number(str(row.Number_of_Assignments)) || counts.get(row.ID) || 0,
+      countryCode: str(row.Address_Country_Code),
+      subdivision: str(row.Address_Region),
     }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }

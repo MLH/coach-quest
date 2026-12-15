@@ -5,6 +5,8 @@ import { TrainerCard } from "./components/TrainerCard";
 import { ProfileSettings } from "./components/ProfileSettings";
 import { AvailabilityCard } from "./components/AvailabilityCard";
 import { formatRelative } from "../../lib/format";
+import { WorldMap, type MapPin } from "./components/WorldMap";
+import { pointFor, regionForCountry } from "../../lib/geo";
 
 interface CoachProfilePageProps {
   coach: CoachProfile;
@@ -32,6 +34,39 @@ export function CoachProfilePage({
   );
   const editable = ownId === null || coach.id === ownId;
 
+  const pins: MapPin[] = useMemo(() => {
+    const sources = (directory ?? []).length
+      ? (directory ?? []).map((entry) => ({
+          id: entry.id,
+          name: entry.displayName,
+          countryCode: entry.countryCode,
+          subdivision: entry.subdivision,
+        }))
+      : [
+          {
+            id: coach.id,
+            name: coach.zoho.displayName,
+            countryCode: coach.zoho.location.country,
+            subdivision: coach.zoho.location.region,
+          },
+        ];
+
+    return sources.flatMap((source) => {
+      const point = pointFor(source.countryCode, source.subdivision);
+      if (!point) return [];
+      return [
+        {
+          id: source.id,
+          name: source.name,
+          lat: point.lat,
+          lon: point.lon,
+          region: regionForCountry(source.countryCode),
+          mine: source.id === ownId,
+        },
+      ];
+    });
+  }, [directory, coach, ownId]);
+
   return (
     <div className="screen">
       {directory ? (
@@ -56,6 +91,11 @@ export function CoachProfilePage({
       )}
       <main className="main">
         <TrainerCard profile={coach} onPhoto={(photo) => onUpdateCoach(coach.id, { photo })} />
+        <WorldMap
+          pins={pins}
+          selectedId={coach.id}
+          onSelect={directory ? onSelectCoach : undefined}
+        />
         {editable ? (
           <>
             <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
