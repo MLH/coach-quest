@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAP_HEIGHT, MAP_WIDTH, pointFor, project, regionForCountry } from "./geo";
+import { MAP_HEIGHT, MAP_WIDTH, normalizeCountry, pointFor, project, regionForCountry } from "./geo";
 
 describe("project", () => {
   it("puts the origin at the top-left and the antimeridian at the right edge", () => {
@@ -45,5 +45,18 @@ describe("pointFor", () => {
 
   it("returns nothing rather than inventing a position", () => {
     expect(pointFor("ZZ", "")).toBeNull();
+  });
+});
+
+describe("normalizeCountry", () => {
+  it("folds Zoho's country names onto ISO codes", () => {
+    expect(normalizeCountry("USA")).toBe("US");
+    expect(normalizeCountry("United States")).toBe("US");
+    expect(normalizeCountry("United Kingdom")).toBe("GB");
+    expect(normalizeCountry("us")).toBe("US");
+  });
+
+  it("leaves an unknown country alone rather than guessing", () => {
+    expect(normalizeCountry("Atlantis")).toBe("ATLANTIS");
   });
 });
