@@ -735,3 +735,9 @@
     transition: none;
   }
 }
+
+/* Profile and map are separate pages; the rail carries the switch. */
+.rail__nav {
+  display: flex;
+  gap: var(--space-1);
+}

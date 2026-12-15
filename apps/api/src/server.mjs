@@ -44,8 +44,10 @@ const cache = new Map();
 async function readJson(name) {
   const path = join(dataDir, name);
   try {
+    // mtime, not length plus a prefix: an edit deep inside the file has to show.
+    const info = await stat(path);
+    const stamp = `${info.mtimeMs}:${info.size}`;
     const body = await readFile(path, "utf8");
-    const stamp = `${body.length}:${body.slice(0, 64)}`;
     const hit = cache.get(name);
     if (hit && hit.stamp === stamp) return hit.value;
     const value = JSON.parse(body);

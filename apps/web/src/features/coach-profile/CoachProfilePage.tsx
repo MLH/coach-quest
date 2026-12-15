@@ -5,8 +5,7 @@ import { TrainerCard } from "./components/TrainerCard";
 import { ProfileSettings } from "./components/ProfileSettings";
 import { AvailabilityCard } from "./components/AvailabilityCard";
 import { formatRelative } from "../../lib/format";
-import { WorldMap, type MapPin } from "./components/WorldMap";
-import { pointFor, regionForCountry } from "../../lib/geo";
+import { RailNav, type CoachView } from "./components/RailNav";
 
 interface CoachProfilePageProps {
   coach: CoachProfile;
@@ -15,6 +14,8 @@ interface CoachProfilePageProps {
   ownId: string | null;
   source: "zoho" | "synthetic";
   generatedAt: string;
+  view: CoachView;
+  onView: (view: CoachView) => void;
   onSelectCoach: (id: string) => void;
   onUpdateCoach: (coachId: string, patch: CoachProfileEdits) => void;
 }
@@ -25,6 +26,8 @@ export function CoachProfilePage({
   ownId,
   source,
   generatedAt,
+  view,
+  onView,
   onSelectCoach,
   onUpdateCoach,
 }: CoachProfilePageProps) {
@@ -33,39 +36,6 @@ export function CoachProfilePage({
     [directory, coach.zoho.league],
   );
   const editable = ownId === null || coach.id === ownId;
-
-  const pins: MapPin[] = useMemo(() => {
-    const sources = (directory ?? []).length
-      ? (directory ?? []).map((entry) => ({
-          id: entry.id,
-          name: entry.displayName,
-          countryCode: entry.countryCode,
-          subdivision: entry.subdivision,
-        }))
-      : [
-          {
-            id: coach.id,
-            name: coach.zoho.displayName,
-            countryCode: coach.zoho.location.country,
-            subdivision: coach.zoho.location.region,
-          },
-        ];
-
-    return sources.flatMap((source) => {
-      const point = pointFor(source.countryCode, source.subdivision);
-      if (!point) return [];
-      return [
-        {
-          id: source.id,
-          name: source.name,
-          lat: point.lat,
-          lon: point.lon,
-          region: regionForCountry(source.countryCode),
-          mine: source.id === ownId,
-        },
-      ];
-    });
-  }, [directory, coach, ownId]);
 
   return (
     <div className="screen">
@@ -76,9 +46,11 @@ export function CoachProfilePage({
           onSelect={onSelectCoach}
           source={source}
           generatedAt={generatedAt}
+          nav={<RailNav view={view} onChange={onView} />}
         />
       ) : (
         <aside className="rail">
+          <RailNav view={view} onChange={onView} />
           <div>
             <p className="rail__title">COACH QUEST</p>
             <p className="rail__meta">{coach.zoho.displayName}</p>
@@ -91,11 +63,6 @@ export function CoachProfilePage({
       )}
       <main className="main">
         <TrainerCard profile={coach} onPhoto={(photo) => onUpdateCoach(coach.id, { photo })} />
-        <WorldMap
-          pins={pins}
-          selectedId={coach.id}
-          onSelect={directory ? onSelectCoach : undefined}
-        />
         {editable ? (
           <>
             <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
