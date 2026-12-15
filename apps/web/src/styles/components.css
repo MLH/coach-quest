@@ -819,27 +819,17 @@
   opacity: 0.85;
 }
 
-.map__milestone-pole {
-  fill: var(--mlh-black);
+/* Sprites carry their own fills; only the signpost pennant follows the state. */
+.map__milestone {
+  color: var(--mlh-grey-25);
 }
 
-.map__milestone-foot {
-  fill: var(--mlh-black);
-  opacity: 0.35;
+.map__milestone--next {
+  color: var(--mlh-yellow);
 }
 
-.map__milestone-flag {
-  fill: var(--mlh-grey-50);
-  stroke: var(--mlh-black);
-  stroke-width: 0.4;
-}
-
-.map__milestone--next .map__milestone-flag {
-  fill: var(--mlh-yellow);
-}
-
-.map__milestone--done .map__milestone-flag {
-  fill: var(--mlh-green);
+.map__milestone--done {
+  color: var(--map-canopy-light);
 }
 
 @media (prefers-reduced-motion: reduce) {
