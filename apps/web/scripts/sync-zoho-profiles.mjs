@@ -3,9 +3,10 @@
  * Generates coaCh profiles from Zoho Creator.
  *
  * Reads two reports from the `hackathons` app (workspace `mlhacks`) and writes the
- * raw rows to `public/zoho-profiles.json`, which the web app maps into profiles at
- * load time. The file is gitignored on purpose: it holds real staff data and
- * belongs on a machine, not in the repo.
+ * raw rows to `apps/api/data/coach-profiles.json`, where the API reads them. They
+ * stay out of the web bundle on purpose: the browser used to download every
+ * profile, so a check in the client was decoration. Both the snapshot and the art
+ * are gitignored — they hold real staff data and belong on a server.
  *
  * Credentials (a Zoho OAuth self-client or a short-lived access token):
  *
@@ -21,7 +22,9 @@
  *
  *   npm run sync:zoho -w @coach-quest/web
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { roleForStaffRow } from "../../api/src/access.mjs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,9 +43,12 @@ const REPORTS = {
 /** Only coaChes; the same Staff form also holds Event Staff, Streamers and other MLHers. */
 const STAFF_CRITERIA = 'Type == "Coach"';
 
-const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
-const outFile = join(publicDir, "zoho-profiles.json");
-const artDir = join(publicDir, "coach-art");
+const apiDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "api", "data");
+const outFile = join(apiDir, "coach-profiles.json");
+const artDir = join(apiDir, "art");
+/** Plaintext links, for sending each coaCh theirs; the API only sees the hashes. */
+const linksFile = join(apiDir, "access-links.json");
+const tokensFile = join(apiDir, "access-tokens.json");
 
 /**
  * Field order matters, checked against the Staff Report (Cartoons) view:
@@ -97,7 +103,7 @@ async function collectCartoons(token, staff, artRows) {
       const fileName = `${key}-${row.ID}${extensionOf(path)}`;
       try {
         await writeFile(join(artDir, fileName), await downloadFile(token, path));
-        entry[key] = `coach-art/${fileName}`;
+        entry[key] = fileName;
         downloaded += 1;
       } catch (error) {
         console.warn(`  ${key} for ${row.ID} skipped: ${error instanceof Error ? error.message : error}`);
@@ -154,6 +160,40 @@ async function fetchReport(token, report, criteria) {
   return rows;
 }
 
+/**
+ * One access link per coaCh, kept across runs so a link already sent keeps
+ * working. The API is given the SHA-256 of each token and the role it carries:
+ * staff with a `Full_Time_Employee_Number` get `admin`, which also opens the
+ * coaCh directory. The plaintext file is only for mailing links out, and can be
+ * deleted once everyone has theirs.
+ */
+async function mintAccessLinks(staff) {
+  let existing = {};
+  try {
+    existing = JSON.parse(await readFile(linksFile, "utf8"));
+  } catch {
+    existing = {};
+  }
+
+  const links = {};
+  const hashes = {};
+  let minted = 0;
+  for (const row of staff) {
+    const previous = existing[row.ID];
+    const kept = typeof previous === "string" ? previous : previous?.token;
+    const token = typeof kept === "string" && kept.length >= 32 ? kept : randomBytes(24).toString("base64url");
+    if (token !== kept) minted += 1;
+    // A Full Time MLHer staffs coaChes, so their link also opens the directory.
+    const role = roleForStaffRow(row);
+    links[row.ID] = { token, role };
+    hashes[row.ID] = { hash: createHash("sha256").update(token, "utf8").digest("hex"), role };
+  }
+
+  await writeFile(linksFile, `${JSON.stringify(links, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+  await writeFile(tokensFile, `${JSON.stringify(hashes, null, 2)}\n`, "utf8");
+  return { minted, total: Object.keys(links).length };
+}
+
 async function main() {
   const token = await accessToken();
   const [staff, assignments, artRows] = await Promise.all([
@@ -178,9 +218,10 @@ async function main() {
 
   await mkdir(dirname(outFile), { recursive: true });
   await writeFile(outFile, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+  const links = await mintAccessLinks(staff);
 
   console.log(
-    `Wrote ${outFile}\n  ${staff.length} coaChes, ${snapshot.assignments.length} assignments, ${downloaded} cartoon files in ${artDir}`,
+    `Wrote ${outFile}\n  ${staff.length} coaChes, ${snapshot.assignments.length} assignments, ${downloaded} art files in ${artDir}\n  ${links.total} access links (${links.minted} new) in ${linksFile}`,
   );
 }
 

@@ -1,6 +1,29 @@
-import type { Coach, MlhEvent, ScoreBreakdown } from "@coach-quest/shared";
+// @coach-quest/matching: pure TypeScript allocation engine (no UI/DB deps).
+// Rules: ../RULES.md
 
-// Bea: implement real scoring here. Keep this module pure (no UI/DB deps).
-export function scorePair(_coach: Coach, _event: MlhEvent): ScoreBreakdown {
-  return { allocation: 0, travel: 0, eligibility: 0, total: 0 };
-}
+export { runAllocation, type AllocationDeps } from "./solver";
+export {
+  buildContext,
+  eventInfo,
+  inferStage,
+  normalizeStaffType,
+  toPerson,
+  type AllocationRunInput,
+  type AvailabilityDayInput,
+  type AvailabilityInput,
+  type Context,
+  type EventInfo,
+  type HomeByInput,
+  type Person,
+} from "./context";
+export { checkEligibility, type Assignment, type EligibilityResult } from "./eligibility";
+export { scorePair, type PairScore } from "./scoring";
+export { confirmationNote } from "./notes";
+export { mockTravelEstimator, type TravelEstimate, type TravelEstimator } from "./travel";
+export { defaultRuleConfig, type RuleConfig } from "./config";
+export {
+  createGeminiClient,
+  geminiConfigFromEnv,
+  type GeminiConfig,
+  type LlmClient,
+} from "./llm/client";

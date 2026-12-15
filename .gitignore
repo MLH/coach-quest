@@ -11,3 +11,6 @@ apps/web/public/zoho-profiles.json
 apps/web/public/coach-art/*
 !apps/web/public/coach-art/sample-*.svg
 !apps/web/public/coach-art/fallback-photo.svg
+
+# Real profiles and access-token material live with `apps/api`, never in git.
+apps/api/data/

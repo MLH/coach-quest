@@ -4,11 +4,10 @@ import { buildSyntheticZohoData } from "../zoho/syntheticRows";
 import type { ZohoSyncSnapshot } from "../zoho/snapshot";
 
 const EDITS_KEY = "coach-quest:coach-profile-edits:v1";
-const SNAPSHOT_PATH = "zoho-profiles.json";
 
 type EditsByCoach = Record<string, CoachProfileEdits>;
 
-function readEdits(): EditsByCoach {
+export function readEdits(): EditsByCoach {
   try {
     const raw = localStorage.getItem(EDITS_KEY);
     return raw ? (JSON.parse(raw) as EditsByCoach) : {};
@@ -32,6 +31,18 @@ export function saveCoachEdits(coachId: string, patch: CoachProfileEdits): Coach
   edits[coachId] = merged;
   writeEdits(edits);
   return merged;
+}
+
+/** Fold this coaCh's local edits over the profile the API/Sync produced. */
+export function withLocalEdits(profile: CoachProfile): CoachProfile {
+  const localEdits = readEdits()[profile.id];
+  if (!localEdits) return profile;
+  const app: CoachAppState = { ...profile.app };
+  for (const [key, value] of Object.entries(localEdits)) {
+    if (value === undefined) continue;
+    Object.assign(app, { [key]: value });
+  }
+  return { ...profile, app };
 }
 
 function groupBy<T>(rows: T[], key: (row: T) => string | undefined): Map<string, T[]> {
@@ -81,25 +92,11 @@ function syntheticSnapshot(): ZohoSyncSnapshot {
 }
 
 /**
- * A real sync snapshot (dev only, gitignored) wins; otherwise the bundled
- * synthetic coaChes load so the UI is reviewable without live staff data.
+ * The review build only. Real profiles are no longer bundled with the app: they
+ * are fetched one at a time from `apps/api` with a coaCh's personal link (see
+ * `session.ts`), so nothing to gate ever ships in the JavaScript.
  */
-export async function loadSnapshot(): Promise<CoachProfileSnapshot> {
-  try {
-    const response = await fetch(`${import.meta.env.BASE_URL}${SNAPSHOT_PATH}`, { cache: "no-store" });
-    if (response.ok) {
-      const snapshot = (await response.json()) as ZohoSyncSnapshot;
-      if (Array.isArray(snapshot.staff) && snapshot.staff.length > 0) {
-        return {
-          generatedAt: snapshot.generatedAt,
-          source: "zoho",
-          coaches: buildProfiles(snapshot, readEdits()),
-        };
-      }
-    }
-  } catch {
-    // A missing snapshot is the normal case; fall through to synthetic coaChes.
-  }
+export function loadDemoSnapshot(): CoachProfileSnapshot {
   return {
     generatedAt: new Date().toISOString(),
     source: "synthetic",

@@ -1,52 +1,74 @@
-import { useMemo, useState } from "react";
-import type { CoachProfile, CoachProfileEdits } from "@coach-quest/shared";
+import { useMemo } from "react";
+import type { CoachDirectoryEntry, CoachProfile, CoachProfileEdits } from "@coach-quest/shared";
 import { CoachDirectory } from "./components/CoachDirectory";
 import { TrainerCard } from "./components/TrainerCard";
 import { ProfileSettings } from "./components/ProfileSettings";
 import { AvailabilityCard } from "./components/AvailabilityCard";
+import { formatRelative } from "../../lib/format";
 
 interface CoachProfilePageProps {
-  coaches: CoachProfile[];
+  coach: CoachProfile;
+  directory: CoachDirectoryEntry[] | null;
+  /** The link holder's own record. An admin browsing someone else is read-only. */
+  ownId: string | null;
   source: "zoho" | "synthetic";
   generatedAt: string;
+  onSelectCoach: (id: string) => void;
   onUpdateCoach: (coachId: string, patch: CoachProfileEdits) => void;
 }
 
-/** Land on the coaCh with the most staffing history, so the card is populated. */
-function defaultCoachId(coaches: CoachProfile[]): string {
-  return (
-    coaches.reduce<CoachProfile | null>(
-      (best, coach) => (!best || coach.zoho.metrics.assignments > best.zoho.metrics.assignments ? coach : best),
-      null,
-    )?.id ?? ""
-  );
-}
-
-export function CoachProfilePage({ coaches, source, generatedAt, onUpdateCoach }: CoachProfilePageProps) {
-  const [selectedId, setSelectedId] = useState(() => defaultCoachId(coaches));
+export function CoachProfilePage({
+  coach,
+  directory,
+  ownId,
+  source,
+  generatedAt,
+  onSelectCoach,
+  onUpdateCoach,
+}: CoachProfilePageProps) {
   const leagueOptions = useMemo(
-    () => [...new Set(coaches.map((coach) => coach.zoho.league).filter(Boolean))],
-    [coaches],
+    () => [...new Set([...(directory ?? []).map((entry) => entry.league), coach.zoho.league].filter(Boolean))],
+    [directory, coach.zoho.league],
   );
-
-  const coach = coaches.find((candidate) => candidate.id === selectedId) ?? coaches[0];
-  if (!coach) {
-    return <p className="empty">No coaCh profiles were generated from Zoho.</p>;
-  }
+  const editable = ownId === null || coach.id === ownId;
 
   return (
     <div className="screen">
-      <CoachDirectory
-        coaches={coaches}
-        selectedId={coach.id}
-        onSelect={setSelectedId}
-        source={source}
-        generatedAt={generatedAt}
-      />
+      {directory ? (
+        <CoachDirectory
+          entries={directory}
+          selectedId={coach.id}
+          onSelect={onSelectCoach}
+          source={source}
+          generatedAt={generatedAt}
+        />
+      ) : (
+        <aside className="rail">
+          <div>
+            <p className="rail__title">COACH QUEST</p>
+            <p className="rail__meta">{coach.zoho.displayName}</p>
+          </div>
+          <p className="card__note">
+            {source === "zoho" ? `Synced ${formatRelative(generatedAt)}` : "Preview data"} · your link only opens this
+            profile
+          </p>
+        </aside>
+      )}
       <main className="main">
         <TrainerCard profile={coach} onPhoto={(photo) => onUpdateCoach(coach.id, { photo })} />
-        <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
-        <ProfileSettings profile={coach} leagueOptions={leagueOptions} onSave={onUpdateCoach} />
+        {editable ? (
+          <>
+            <AvailabilityCard profile={coach} onSave={onUpdateCoach} />
+            <ProfileSettings profile={coach} leagueOptions={leagueOptions} onSave={onUpdateCoach} />
+          </>
+        ) : (
+          <section className="card" aria-label="Read-only">
+            <p className="card__hint">
+              You are viewing {coach.zoho.displayName}&rsquo;s card as a Full Time MLHer. Their settings and availability
+              are theirs to change.
+            </p>
+          </section>
+        )}
       </main>
     </div>
   );
