@@ -33,11 +33,12 @@ export interface ZohoStaffRow {
   Travel_Starting_Location?: ZohoValue;
   Preferred_Airport?: ZohoValue;
   Calendly_Slug?: ZohoValue;
-  Debut_Hackathon?: ZohoValue;
+  /** A lookup field, so an object rather than a string. */
+  Debut_Hackathon?: ZohoValue | Partial<ZohoLookup>;
   Number_of_Assignments?: ZohoValue;
   Date_of_Last_Assignment?: ZohoValue;
   Months_Since_Last_Assignment?: ZohoValue;
-  [extraField: string]: ZohoValue | string[] | undefined;
+  [extraField: string]: ZohoValue | string[] | Partial<ZohoLookup> | undefined;
 }
 
 export interface ZohoLookup {
@@ -47,10 +48,20 @@ export interface ZohoLookup {
   Identifier?: string;
   Name?: string;
   League?: string;
+  /** Lookups into event reports answer with the semester identifier. */
+  semester_identifier?: string;
   Event_Specifics_List?: { ID: string; Name: string }[];
 }
 
 export interface ZohoAssignmentRow {
+  Hotel_Address_City?: ZohoValue;
+  Hotel_Address_Region?: ZohoValue;
+  Hotel_Address_Country?: ZohoValue;
+  /** Set by the API from the allocation import, when that month has the event. */
+  Event_City?: ZohoValue;
+  Event_Country?: ZohoValue;
+  Event_Lat?: ZohoValue;
+  Event_Lng?: ZohoValue;
   ID: string;
   Type?: ZohoValue;
   Lead?: ZohoValue;
@@ -71,6 +82,27 @@ const str = (v: ZohoValue | string[] | undefined): string => {
   if (v === null || v === undefined) return "";
   if (Array.isArray(v)) return v.join(", ");
   return String(v).trim();
+};
+
+/**
+ * A Zoho lookup field answers with an object, not a string — `Debut_Hackathon`
+ * is `{ ID, semester_identifier, zc_display_value }` — so read its label rather
+ * than letting "[object Object]" reach the card.
+ */
+const lookupLabel = (v: unknown): string => {
+  if (!v || typeof v !== "object") return str(v as ZohoValue);
+  const record = v as { zc_display_value?: unknown; Name?: unknown; semester_identifier?: unknown };
+  return str(record.zc_display_value as ZohoValue) || str(record.Name as ZohoValue) || str(record.semester_identifier as ZohoValue);
+};
+
+/** Allocation import coordinates, when they are real ones rather than the 0/0 stub. */
+const coordinates = (lat: ZohoValue, lng: ZohoValue): { lat: number; lon: number } | null => {
+  const latitude = num(lat);
+  const longitude = num(lng);
+  if (latitude === null || longitude === null) return null;
+  if (latitude === 0 && longitude === 0) return null;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return { lat: latitude, lon: longitude };
 };
 
 const num = (v: ZohoValue): number | null => {
@@ -128,6 +160,13 @@ export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] 
         role: str(row.Type),
         lead: bool(row.Lead),
         partners: (row.Events?.Event_Specifics_List ?? []).map((partner) => partner.Name).filter(Boolean),
+        eventLocation: {
+          // The event's own city beats the hotel's when the allocation import has it.
+          city: str(row.Event_City) || str(row.Hotel_Address_City),
+          region: str(row.Hotel_Address_Region),
+          country: str(row.Event_Country) || str(row.Hotel_Address_Country),
+        },
+        eventCoordinates: coordinates(row.Event_Lat, row.Event_Lng),
       };
     })
     .filter((record): record is StaffingRecord => record !== null)
@@ -221,7 +260,7 @@ export function mapZohoProfile({ staff, assignments, syncedAt, now, cartoon }: M
     preferredAirport: str(staff.Preferred_Airport),
     startingLocation: str(staff.Travel_Starting_Location),
     calendlySlug: str(staff.Calendly_Slug),
-    firstEvent: str(staff.Debut_Hackathon),
+    firstEvent: lookupLabel(staff.Debut_Hackathon),
     metrics: {
       assignments: num(staff.Number_of_Assignments) ?? staffingHistory.length,
       lastAssignmentDate: date(staff.Date_of_Last_Assignment),

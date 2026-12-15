@@ -45,6 +45,7 @@ export type AllocationFlagCode =
   | "unstaffed"
   | "tie_needs_admin"
   | "training_conflict"
+  | "staff_count_mismatch"
   | "admin_override"
   | "llm_unavailable";
 

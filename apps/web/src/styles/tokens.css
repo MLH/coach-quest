@@ -30,6 +30,22 @@
   --color-badge: var(--mlh-purple);
 
   /* Map node states */
+  /* Overworld, matched to the reference art: flat saturated ocean, grass with a
+     tan cliff band, sand and ice biomes, and dark pixel foliage. No gradients. */
+  --map-ocean: #4a6cd4;
+  --map-land: #4caf3f;
+  --map-land-dark: #3f9c34;
+  --map-cliff: #c8873f;
+  --map-cliff-dark: #8a5a2b;
+  --map-sand: #e8d59a;
+  --map-ice: #eaf4fb;
+  --map-tree: #1f6b2a;
+  --map-tree-light: #2f8f3a;
+  --map-mountain: #9aa4ad;
+  --map-snow-cap: #f4f8fb;
+  --map-pin: var(--mlh-yellow);
+  --map-pin-mine: var(--mlh-white);
+
   --node-locked: var(--mlh-grey-50);
   --node-available: var(--mlh-yellow);
   --node-assigned: var(--mlh-blue);

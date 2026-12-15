@@ -6,9 +6,13 @@
   "scripts": {
     "start": "node src/server.mjs",
     "dev": "node src/server.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "sync:allocation": "vite-node scripts/sync-allocation.mts"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
+    "vite-node": "^2.1.9",
     "vitest": "^2.1.9"
   }
 }

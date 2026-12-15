@@ -14,7 +14,7 @@ export interface RuleConfig {
   trainingEventSize: { idealMin: number; idealMax: number; hardMax: number }; // 2.5/2.6
   firstSoloSize: { ideal: number; softMax: number; hardMax: number }; // 2.11
   cohortMaxTrainees: number; // 2.4
-  /** Soft monthly cap for Coaches; admin may exceed (4.3). */
+  /** Soft monthly cap for coaChes; admin may exceed (4.3). */
   coachMonthlySoftCap: number;
   confidentCoachEvents: number; // 3.8
 }

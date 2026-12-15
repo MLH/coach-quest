@@ -1,5 +1,5 @@
 // LLM boundary. The engine only depends on `LlmClient`; callers inject one.
-// Gemini handles soft judgements and explanations only (RULES.md §6) and is
+// Gemini handles soft judgments and explanations only (RULES.md §6) and is
 // never consulted on hard constraints.
 
 export interface LlmClient {
@@ -30,11 +30,48 @@ export function geminiConfigFromEnv(env: Record<string, string | undefined>): Ge
   return { apiKey: apiKey!, model: model!, baseUrl: baseUrl! };
 }
 
-/** TODO: implement once the Gemini 4 Carbon endpoint format is confirmed. */
-export function createGeminiClient(_config: GeminiConfig): LlmClient {
+/** Shape of an Interactions API response (only the parts we read). */
+interface InteractionResponse {
+  status?: string;
+  steps?: { type?: string; content?: { type?: string; text?: string }[] }[];
+}
+
+/** Joins the text of every `model_output` step; thought steps are skipped. */
+export function interactionText(data: InteractionResponse): string {
+  return (data.steps ?? [])
+    .filter((step) => step.type === "model_output")
+    .flatMap((step) => step.content ?? [])
+    .filter((part) => part.type === "text")
+    .map((part) => part.text ?? "")
+    .join("");
+}
+
+/**
+ * Gemini Interactions API (how Gemini 4 Carbon is served):
+ * POST {baseUrl}/interactions with { model: "models/<id>", input, generation_config }.
+ * The key goes in the `x-goog-api-key` header, never in the URL.
+ */
+export function createGeminiClient(config: GeminiConfig): LlmClient {
+  const url = `${config.baseUrl.replace(/\/+$/, "")}/interactions`;
+  const model = config.model.startsWith("models/") ? config.model : `models/${config.model}`;
   return {
-    async complete() {
-      throw new Error("Gemini client not implemented yet");
+    async complete(prompt, opts = {}) {
+      const res = await fetch(url, {
+        method: "POST",
+        signal: opts.signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
+        body: JSON.stringify({
+          model,
+          input: prompt,
+          generation_config: { max_output_tokens: 4096, thinking_level: "low" },
+        }),
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const data = (await res.json()) as InteractionResponse;
+      if (data.status && data.status !== "completed") throw new Error(`Gemini interaction ${data.status}`);
+      const text = interactionText(data);
+      if (!text) throw new Error("Gemini returned no text");
+      return text;
     },
   };
 }

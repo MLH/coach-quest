@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { CoachDirectoryEntry } from "@coach-quest/shared";
 import { coachClass } from "@coach-quest/shared";
 import { formatRelative, initials } from "../../../lib/format";
@@ -9,6 +9,8 @@ interface CoachDirectoryProps {
   onSelect: (id: string) => void;
   source: "zoho" | "synthetic";
   generatedAt: string;
+  /** The view switch, so profile and map live on their own pages. */
+  nav?: ReactNode;
 }
 
 /**
@@ -16,7 +18,7 @@ interface CoachDirectoryProps {
  * API returns — names, league and staffing count only — so opening the app never
  * pulls the full records of everyone who coaches.
  */
-export function CoachDirectory({ entries, selectedId, onSelect, source, generatedAt }: CoachDirectoryProps) {
+export function CoachDirectory({ entries, selectedId, onSelect, source, generatedAt, nav }: CoachDirectoryProps) {
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
@@ -27,6 +29,7 @@ export function CoachDirectory({ entries, selectedId, onSelect, source, generate
 
   return (
     <aside className="rail">
+      {nav}
       <div>
         <p className="rail__title">COACH QUEST</p>
         <p className="rail__meta">

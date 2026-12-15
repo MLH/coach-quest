@@ -5,6 +5,7 @@ import { TrainerCard } from "./components/TrainerCard";
 import { ProfileSettings } from "./components/ProfileSettings";
 import { AvailabilityCard } from "./components/AvailabilityCard";
 import { formatRelative } from "../../lib/format";
+import { RailNav, type CoachView } from "./components/RailNav";
 
 interface CoachProfilePageProps {
   coach: CoachProfile;
@@ -13,6 +14,8 @@ interface CoachProfilePageProps {
   ownId: string | null;
   source: "zoho" | "synthetic";
   generatedAt: string;
+  view: CoachView;
+  onView: (view: CoachView) => void;
   onSelectCoach: (id: string) => void;
   onUpdateCoach: (coachId: string, patch: CoachProfileEdits) => void;
 }
@@ -23,6 +26,8 @@ export function CoachProfilePage({
   ownId,
   source,
   generatedAt,
+  view,
+  onView,
   onSelectCoach,
   onUpdateCoach,
 }: CoachProfilePageProps) {
@@ -41,9 +46,11 @@ export function CoachProfilePage({
           onSelect={onSelectCoach}
           source={source}
           generatedAt={generatedAt}
+          nav={<RailNav view={view} onChange={onView} />}
         />
       ) : (
         <aside className="rail">
+          <RailNav view={view} onChange={onView} />
           <div>
             <p className="rail__title">COACH QUEST</p>
             <p className="rail__meta">{coach.zoho.displayName}</p>

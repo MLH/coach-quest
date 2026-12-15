@@ -23,11 +23,38 @@ Observed traits to reproduce:
 - **Pixel-art, flat top-down with slight 3D depth**: continents are raised plateaus with brown/tan **cliff edges** and a hard shadow below, floating on a flat saturated **ocean blue** (use `--mlh-blue` family; no gradients or waves beyond simple pixel sparkles).
 - **Biomes by region**: grassland green (`--mlh-green`) for most land, sand/tan desert, pale ice-blue/white for polar and northern regions. Decorative pixel trees, hills, mountains, and small clouds fill empty land. Keep decoration low-contrast so nodes stay readable.
 - **Paths**: cream/yellow winding roads (`--mlh-yellow` tinted toward `--mlh-white`) connect nodes within a continent; **dotted white lines** connect continents across sea (flights/travel routes).
-- **Nodes = levels**: small icons on the path. Use a *dot* for a standard event, a *castle/fortress* for high-priority (league 1) or 2-staff 800+ events, a *ship* or *plane* icon for travel-heavy stops. Node states: `locked` (grey), `available` (pulsing yellow), `assigned` (blue), `in-progress` (orange), `cleared` (green + star).
-- Render at a low internal resolution (e.g. 400×240 SVG viewBox / `image-rendering: pixelated`) and scale up with integer steps so edges stay crisp.
-- Coach avatar sprite stands on the current node and **hops along the path** to the next assigned event.
+- **Nodes = levels**: small icons on the path. Use a *dot* for a standard event and a *building* (see Sprite language) for the event a coaCh is travelling to. Node states: `locked` (grey), `available` (yellow), `assigned` (blue), `in-progress` (orange), `cleared` (green + star).
+- Render on a fixed internal grid (the map uses a 1000 × 500 viewBox) and scale up in whole steps so pixel edges stay crisp.
+- The travelling coaCh is an **aircraft sprite** standing at their home, moving node by node along the flight line as milestones complete.
 - Clicking/focusing a node opens a **level card** (event name, dates, city, travel tips, checklist).
-- Map is SVG so nodes are focusable DOM elements (keyboard navigable, ARIA labels). Project event `lat`/`lng` onto a stylized equirectangular layout; keep the continent art as a background layer separate from interactive nodes.
+- Map is SVG so nodes are focusable DOM elements (keyboard navigable, ARIA labels). Project `lat`/`lng` onto an equirectangular layout; keep the land art as a background layer separate from interactive nodes, sprites and labels.
+
+### Sprite language: buildings and aircraft
+
+Two sprite families carry the map's story. Both are drawn on the pixel grid, never SVG-smooth: 1px `--mlh-black` outlines, flat fills, no gradients, no anti-aliasing, and `shape-rendering: crispEdges` on the group.
+
+**Event building (the destination).** A front-on building on a terrain plinth, in the manner of a gym from a 16-bit RPG:
+
+- **Plinth**: a 40 × 6 strip of ground under the building (`--map-land`, or `--map-sand` in a desert), speckled with 1px dots two steps darker. It grounds the sprite on the map.
+- **Walls**: two-tone — light face `--map-ice`-light on the front, one step darker on the side, so the volume reads without shading tricks. Never the same tone as the plinth.
+- **Roof**: the building's accent colour, with a horizontal crown and 1–3 emblem bands. Depth comes from a second roof plane one shade darker.
+- **Entry**: an arch or door in lit cream (`--map-sand` toward white). This is the brightest point of the sprite and doubles as the "you are going here" cue.
+- **Windows**: 1–2px dots or 3 × 4 panes in lit cream when the event is assigned, dark navy when `locked`.
+- **Emblem**: a circular medallion centred on the roof or above the door, in the league's colour. It is the one place a second accent colour is allowed.
+- **Style**: the same anatomy renders in any of nine architectural languages — Original, Art Deco, Art Nouveau, Greco-Roman, Neo-Andean, Moorish, Rumah Gadang, Shoin-zukuri, Victorian. Assign a style per event (or per league) so a map of many events does not repeat one silhouette.
+- **Label**: the event name under the plinth in `--font-display` at 8px, uppercase, `--mlh-black` on the plinth tone, truncated to 18 characters.
+- **Size for importance**: 24 × 24 for a standard event, 32 × 32 for a 2-staff / 750+ attendee event, 40 × 40 for a flagship (league priority 1). Never scale a sprite by a non-integer factor.
+
+**Aircraft (the travelling coaCh).** A side-on airliner, nose to the right:
+
+- **Grid**: 32 × 16 with the fuselage 3–5px tall. Wings and engines hang below as a single shadow block; landing gear only when parked.
+- **Hull**: `--mlh-white` body with a `--map-mountain` underside for volume. Cockpit windows a 3px navy wedge at the nose; the cabin a row of 1px navy dots.
+- **Livery**: two cheatline stripes in the league's colour along the fuselage, and a tail fin in the same colour carrying the MLH emblem. The livery is the league identifier; the hull stays neutral so sprites read against both ocean and land.
+- **Motion**: bob 1px vertically every 400ms while in flight; travel along the path as a `transform` transition (600ms ease). Rotate to the path heading, clamped to ±20° so the sprite never reads sideways or upside down. Under `prefers-reduced-motion`, no bob and an instant reposition.
+- **Scale**: one sprite size (32 × 16) at every zoom, counter-scaled against the map so it never shrinks into a dot.
+- **Parked vs travelling**: parked at home with gear down before the first milestone; airborne once the first is done; landed (gear down, no bob) at the destination when all are complete.
+
+**Both families:** decorate, never carry meaning alone — every sprite is `aria-hidden` with its name in the DOM next to it, and node state is also shown by colour *and* a text label in the level card.
 
 ### Coach profile (Trainer Profile card)
 Observed layout to reproduce (landscape card, ~16:9):
@@ -114,10 +141,14 @@ type NodeState = "locked" | "available" | "assigned" | "in-progress" | "cleared"
 | Stamina bar | `Coach.stamina` (0–100) |
 | Senior frame | `Coach.eventsCompleted >= 10` |
 | Inactive warning (orange) | `Coach.lastAllocationDate` older than threshold |
-| Map node position | `MlhEvent.lat/lng` |
-| Node size/stars | `MlhEvent.leaguePriority` |
-| Journey stepper | `Allocation.status` |
-| Level checklist | `Allocation.checklist` |
+| Map node position | `CoachProfile.zoho.location` (home) and `MlhEvent.lat/lng` (event) |
+| Event building size | `MlhEvent.staffRequired`, attendee estimate, `leaguePriority` |
+| Building style | per event or per league (a design choice, not data) |
+| Aircraft livery | league colour of the coaCh's next event |
+| Aircraft position | completed milestones ÷ total, along the home → event arc |
+| Milestone nodes | `JOURNEY_CHECKLIST` in `packages/shared/src/journey.ts` |
+| Journey stepper | `AllocationStage` in the same file |
+| Level checklist | the allocation's checklist (Core, once it records it) |
 
 ## Agent checklist before opening a PR
 - [ ] No hex literals or raw px outside `tokens.css`
@@ -129,4 +160,5 @@ type NodeState = "locked" | "available" | "assigned" | "in-progress" | "cleared"
 
 ## References
 - Map: https://www.reddit.com/r/MapPorn/comments/b3qqvd/complete_world_map_version_super_mario_world_style/ · https://www.mariowiki.com/Grand_World_Map
+- Sprite language: two reference sheets were supplied by Ro on 2026-12-15 — a 3 × 3 grid of pixel gym buildings labelled by architectural style, and a sheet of ~18 pixel airliner liveries. Both are third-party art and are NOT committed; the section above describes what to reproduce, not what to copy.
 - Profile: https://www.reddit.com/r/PokemonSwordAndShield/comments/huaz08/made_a_trainer_profile_template_for_my_dream_team/
