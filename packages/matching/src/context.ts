@@ -10,8 +10,9 @@ import { addDays, weekday } from "./time";
 import { mockTravelEstimator, type TravelEstimator } from "./travel";
 
 /**
- * Same shape as Ro's `AvailabilitySubmission` (PR #2), so
- * `profile.app.availability` can be passed straight in once it merges.
+ * Same shape as `AvailabilitySubmission` (coach-profile.ts). The engine reads
+ * `profile.app.availability` by default; `AllocationRunInput.availability`
+ * can override it (e.g. for what-if runs or tests).
  */
 export type AvailabilityDayInput = "fri" | "sat" | "sun" | "mon";
 export type HomeByInput = { mode: "flexible" } | { mode: "time"; time: string; timeZone: string };
@@ -28,8 +29,8 @@ export interface AllocationRunInput {
   runDate: string;
   coaches: AllocationCoach[];
   events: MlhEvent[];
-  /** Availability by coaCh id (profile.id). */
-  availability: Record<string, AvailabilityInput[]>;
+  /** Optional override by coaCh id (profile.id); defaults to profile.app.availability. */
+  availability?: Record<string, AvailabilityInput[]>;
   config?: Partial<RuleConfig>;
 }
 
@@ -127,7 +128,9 @@ export function eventInfo(event: MlhEvent): EventInfo {
 
 export function buildContext(input: AllocationRunInput, travel: TravelEstimator = mockTravelEstimator): Context {
   const config: RuleConfig = { ...defaultRuleConfig, ...input.config };
-  const people = input.coaches.map((c) => toPerson(c, input.availability[c.profile.id] ?? []));
+  const people = input.coaches.map((c) =>
+    toPerson(c, input.availability?.[c.profile.id] ?? c.profile.app.availability ?? []),
+  );
   return { input, config, travel, people, byId: new Map(people.map((p) => [p.id, p])) };
 }
 

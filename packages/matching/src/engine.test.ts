@@ -322,3 +322,14 @@ describe("monthly scale (37–40 events)", () => {
     expect(filled).toBeGreaterThan(20);
   });
 });
+
+describe("availability source", () => {
+  it("reads profile.app.availability when no override is passed", async () => {
+    const c = person({ id: "c" });
+    c.profile.app.availability = [
+      { weekendStart: FRI.jan15, days: ["fri", "sat", "sun"], homeBy: { mode: "flexible" }, note: "", submittedAt: "2026-12-01T00:00:00Z" },
+    ];
+    const r = await runAllocation({ targetMonth: "2027-01", runDate: "2026-12-07", coaches: [c], events: [event({ id: "x" })] });
+    expect(staffOf(r, "x")).toEqual(["c"]);
+  });
+});

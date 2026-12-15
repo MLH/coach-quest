@@ -49,6 +49,7 @@ export function person(spec: PersonSpec = {}): AllocationCoach {
           monthsSinceLastAssignment: spec.monthsSinceLast === undefined ? 2 : spec.monthsSinceLast,
         },
         staffingHistory: [],
+        art: { cartoon: null, reference: null },
         syncedAt: "2026-12-01T00:00:00Z",
       },
       app: {
@@ -58,6 +59,8 @@ export function person(spec: PersonSpec = {}): AllocationCoach {
         trainingProgress: null,
         workshopTrained: spec.workshop === undefined ? true : spec.workshop,
         coachOnCallTrained: null,
+        availability: [],
+        photo: null,
         experience: spec.xp ?? 1000,
         stamina: spec.stamina ?? 80,
         achievements: [],

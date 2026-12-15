@@ -13,7 +13,8 @@ const result = await runAllocation(
     runDate: "2027-01-04",         // first Monday of the month before
     coaches,                       // AllocationCoach[]: { profile: CoachProfile, allocation: {...} }
     events,                        // MlhEvent[]
-    availability,                  // { [coachId]: AvailabilitySubmission[] }, i.e. profile.app.availability once #2 merges
+    // availability is read from each profile.app.availability;
+    // pass `availability: { [coachId]: [...] }` only to override it.
   },
   { llm: createGeminiClient(geminiConfigFromEnv(process.env)) }, // optional
 );
