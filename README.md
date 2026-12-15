@@ -29,6 +29,13 @@ For a look at the app without a Zoho record or an access link of your own, open
 `/?t=keyboard-koala-demo-quest-link`. It signs in as an invented coaCh (Keyboard Koala) as
 a Full Time MLHer, with a synthetic profile that reads nothing from real data.
 
+## Demo
+
+[coach-quest-demo.mp4](docs/media/coach-quest-demo.mp4) — 47 seconds of the whole loop: a coaCh
+submits availability, MLH's allocation engine proposes who staffs each event, and the
+coaCh's journey advances on the map as tasks close. It runs on the public demo link
+(`/?t=keyboard-koala-demo-quest-link`), so every record in it is synthetic.
+
 ## coaCh profiles
 
 Every coaCh profile is generated from Zoho: `Staff_Report` for the person,
