@@ -202,23 +202,14 @@
   }
 }
 
+/* The panel only ever holds art now — a cartoon, the coaCh's own photo or the
+   placeholder — so it paints nothing behind it and adds no padding. Square art
+   (2362x2355 in the real cartoons) sits edge to edge under one black frame. */
 .avatar-panel {
   display: grid;
   place-items: center;
-  min-height: 132px;
-  padding: var(--space-3);
-  color: var(--mlh-white);
-  text-align: center;
-  background: var(--color-secondary);
-  border: 3px solid var(--mlh-black);
-  border-radius: var(--radius-md);
-}
-
-/* Real cartoons are square (2362x2355) with their own background and a white
-   sticker outline, so the panel stops painting MLH blue behind them. */
-.avatar-panel--art {
   padding: 0;
-  background: var(--mlh-white);
+  text-align: center;
 }
 
 .avatar-panel__photo {
@@ -229,11 +220,6 @@
   background: var(--mlh-grey-10);
   border: 3px solid var(--mlh-black);
   border-radius: var(--radius-md);
-}
-
-.avatar-panel__initials {
-  font: 20px var(--font-display);
-  line-height: 1.4;
 }
 
 .avatar-panel__controls {

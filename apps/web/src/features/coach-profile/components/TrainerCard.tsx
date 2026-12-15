@@ -133,13 +133,18 @@ export function TrainerCard({ profile, onPhoto }: { profile: CoachProfile; onPho
             <div className="info-row">
               <span className="info-row__label">SKILLS</span>
               <span className="info-row__value">
-                {app.skills.length === 0 ? (
+                {app.skills.length === 0 && app.customSkills.length === 0 ? (
                   <span className="info-row__value--muted">Not set</span>
                 ) : (
                   <span className="chip-row">
                     {app.skills.map((skill) => (
                       <span key={skill} className="chip">
                         {skillLabel(skill)}
+                      </span>
+                    ))}
+                    {app.customSkills.map((skill) => (
+                      <span key={skill} className="chip">
+                        {skill}
                       </span>
                     ))}
                   </span>

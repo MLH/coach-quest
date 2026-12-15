@@ -8,21 +8,25 @@ interface AvatarPanelProps {
   onPhoto: (dataUrl: string | null) => void;
 }
 
+/** Shown until the coaCh uploads a photo of their own; bundled, so it never 404s. */
+const FALLBACK_PHOTO = "coach-art/fallback-photo.svg";
+
 /**
- * Card art, in order of authority: the MLH cartoon, the coaCh's own uploaded
- * photo, the reference photo Zoho holds, then initials. The coaCh can only
- * replace the middle rung — the cartoon is Zoho's.
+ * Card art, in order of authority: the MLH cartoon, then the coaCh's own
+ * uploaded photo, then a generic placeholder. The coaCh can only replace the
+ * middle rung — the cartoon is Zoho's, and the placeholder is not a likeness of
+ * anyone, so it never stands in as one.
  */
 export function AvatarPanel({ profile, onPhoto }: AvatarPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { cartoon, reference } = profile.zoho.art;
+  const { cartoon } = profile.zoho.art;
   const photo = profile.app.photo;
   const base = import.meta.env.BASE_URL;
-  const src = cartoon ? `${base}${cartoon}` : photo ?? (reference ? `${base}${reference}` : "");
-  const source = cartoon ? "cartoon" : photo ? "photo" : reference ? "reference" : "initials";
+  const src = cartoon ? `${base}${cartoon}` : photo ?? `${base}${FALLBACK_PHOTO}`;
+  const source = cartoon ? "cartoon" : photo ? "photo" : "fallback";
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -45,25 +49,15 @@ export function AvatarPanel({ profile, onPhoto }: AvatarPanelProps) {
 
   return (
     <div>
-      <div className={`avatar-panel${source === "initials" ? "" : " avatar-panel--art"}`}>
+      <div className="avatar-panel">
         <div>
-          {source === "initials" ? (
-            <p className="avatar-panel__initials" aria-hidden>
-              {profile.zoho.displayName
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase() ?? "")
-                .join("")}
-            </p>
-          ) : (
-            <img
-              className="avatar-panel__photo"
-              src={src}
-              alt={source === "cartoon" ? `${profile.zoho.displayName} cartoon` : `${profile.zoho.displayName}`}
-              loading="lazy"
-              decoding="async"
-            />
-          )}
+          <img
+            className="avatar-panel__photo"
+            src={src}
+            alt={source === "cartoon" ? `${profile.zoho.displayName} cartoon` : source === "fallback" ? "Placeholder portrait" : profile.zoho.displayName}
+            loading="lazy"
+            decoding="async"
+          />
           {source !== "cartoon" ? (
             <div className="avatar-panel__controls">
               <button
@@ -72,7 +66,7 @@ export function AvatarPanel({ profile, onPhoto }: AvatarPanelProps) {
                 onClick={() => inputRef.current?.click()}
                 disabled={busy}
               >
-                {busy ? "Resizing…" : source === "initials" && !reference ? "Add photo" : "Change photo"}
+                {busy ? "Resizing…" : source === "fallback" ? "Add photo" : "Change photo"}
               </button>
               {photo ? (
                 <button type="button" className="chip chip--button" onClick={() => onPhoto(null)}>
