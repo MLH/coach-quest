@@ -8,7 +8,8 @@
     "build": "tsc -p . && vite build",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "sync:zoho": "node scripts/sync-zoho-profiles.mjs"
+    "sync:zoho": "node scripts/sync-zoho-profiles.mjs",
+    "dev:links": "vite-node scripts/dev-access-links.mts"
   },
   "dependencies": {
     "@coach-quest/shared": "*",

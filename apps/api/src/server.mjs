@@ -1,24 +1,27 @@
 /**
- * Serves one coaCh profile per access link.
+ * Serves one coaCh profile per access link, and the coaCh directory to a Full
+ * Time MLHer.
  *
  * The Zoho snapshot and the token hashes live beside this server and never in
  * the web bundle: the browser used to download every profile, so any check in
  * the client was decoration. Here a request without a valid token gets nothing.
  *
  *   GET /api/health
- *   GET /api/session?token=<token>   -> that coaCh's rows only
- *   GET /api/art?token=<token>&name=<file>  -> one of that coaCh's art files
+ *   GET /api/session?token=<token>            that person's own profile
+ *   GET /api/directory?token=<token>          coaCh rail (admin only)
+ *   GET /api/profile?token=<token>&id=<id>    one coaCh (admin only)
+ *   GET /api/art?token=<token>&name=<file>    an art file the token may see
  *
  * Data files, written by `npm run sync:zoho` (both gitignored):
  *   data/coach-profiles.json   the Zoho report rows the sync downloaded
- *   data/access-tokens.json    { recordId: sha256(token) }
+ *   data/access-tokens.json    { recordId: { hash, role } }
  */
 import { createReadStream } from "node:fs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { recordIdForToken } from "./access.mjs";
+import { ADMIN, accessForToken } from "./access.mjs";
 
 // `PORT` is set for other services on a Capy machine, so this one asks for its own.
 const PORT = Number(process.env.API_PORT ?? 4000);
@@ -26,7 +29,14 @@ const ORIGIN = process.env.WEB_ORIGIN ?? "";
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const artDir = join(dataDir, "art");
 
-const CONTENT_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml" };
+const CONTENT_TYPES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+};
 
 /** Re-read a data file only when the sync has rewritten it. */
 const cache = new Map();
@@ -58,19 +68,60 @@ function send(response, status, body) {
   response.end(payload);
 }
 
+const str = (value) => (typeof value === "string" ? value : "");
+
+/** One coaCh as the app maps it: their staff row, their assignments, their art. */
+function profilePayload(snapshot, recordId, role) {
+  const staff = snapshot.staff.find((row) => row.ID === recordId);
+  if (!staff) return null;
+  return {
+    role,
+    generatedAt: snapshot.generatedAt,
+    staff,
+    assignments: (snapshot.assignments ?? []).filter((row) => row.Staff?.ID === recordId),
+    art: snapshot.cartoons?.[recordId] ?? null,
+  };
+}
+
+/** No phone numbers, no emails: a rail only needs enough to recognise someone. */
+function directoryEntries(snapshot) {
+  const counts = new Map();
+  for (const row of snapshot.assignments ?? []) {
+    const id = row.Staff?.ID;
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return snapshot.staff
+    .map((row) => ({
+      id: row.ID,
+      displayName: str(row.Display_Name) || `${str(row.First_Name)} ${str(row.Last_Name)}`.trim(),
+      preferredName: str(row.Preferred_Name),
+      league: str(row.League),
+      assignments: Number(str(row.Number_of_Assignments)) || counts.get(row.ID) || 0,
+    }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+}
 
 /**
  * Art is served per coaCh, not from the public directory: the cartoon of every
  * other person is not something a link holder should be able to fetch. Only the
- * files the snapshot lists for that record are reachable.
+ * files the snapshot lists for that record are reachable, and an admin may read
+ * any record they are browsing.
  */
 async function serveArt(url, response) {
   try {
     const [tokens, snapshot] = await Promise.all([readJson("access-tokens.json"), readJson("coach-profiles.json")]);
-    const recordId = recordIdForToken(tokens ?? {}, url.searchParams.get("token") ?? "");
+    const access = accessForToken(tokens ?? {}, url.searchParams.get("token") ?? "");
     const name = url.searchParams.get("name") ?? "";
-    const allowed = recordId ? Object.values(snapshot?.cartoons?.[recordId] ?? {}) : [];
-    if (!recordId || !allowed.includes(name)) {
+    if (!access || !snapshot) {
+      send(response, 404, { error: "not_found" });
+      return;
+    }
+
+    const allowed =
+      access.role === ADMIN
+        ? Object.values(snapshot.cartoons ?? {}).flatMap((entry) => Object.values(entry))
+        : Object.values(snapshot.cartoons?.[access.recordId] ?? {});
+    if (!allowed.includes(name) || name.includes("/") || name.includes("..")) {
       send(response, 404, { error: "not_found" });
       return;
     }
@@ -113,11 +164,6 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  if (url.pathname !== "/api/session") {
-    send(response, 404, { error: "not_found" });
-    return;
-  }
-
   try {
     const [tokens, snapshot] = await Promise.all([readJson("access-tokens.json"), readJson("coach-profiles.json")]);
     if (!tokens || !snapshot) {
@@ -125,19 +171,42 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    const recordId = recordIdForToken(tokens, url.searchParams.get("token") ?? "");
-    const staff = recordId ? snapshot.staff.find((row) => row.ID === recordId) : null;
-    if (!recordId || !staff) {
+    const access = accessForToken(tokens, url.searchParams.get("token") ?? "");
+    if (!access) {
       send(response, 401, { error: "invalid_token" });
       return;
     }
 
-    send(response, 200, {
-      generatedAt: snapshot.generatedAt,
-      staff,
-      assignments: (snapshot.assignments ?? []).filter((row) => row.Staff?.ID === recordId),
-      art: snapshot.cartoons?.[recordId] ?? null,
-    });
+    if (url.pathname === "/api/session") {
+      const payload = profilePayload(snapshot, access.recordId, access.role);
+      if (!payload) {
+        send(response, 401, { error: "invalid_token" });
+        return;
+      }
+      send(response, 200, payload);
+      return;
+    }
+
+    if (url.pathname === "/api/directory" || url.pathname === "/api/profile") {
+      if (access.role !== ADMIN) {
+        send(response, 403, { error: "not_admin" });
+        return;
+      }
+      if (url.pathname === "/api/directory") {
+        send(response, 200, { entries: directoryEntries(snapshot) });
+        return;
+      }
+      const recordId = url.searchParams.get("id") ?? "";
+      const payload = profilePayload(snapshot, recordId, access.role);
+      if (!payload) {
+        send(response, 404, { error: "not_found" });
+        return;
+      }
+      send(response, 200, payload);
+      return;
+    }
+
+    send(response, 404, { error: "not_found" });
   } catch (error) {
     console.error(error);
     send(response, 500, { error: "server_error" });
