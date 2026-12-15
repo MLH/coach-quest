@@ -488,6 +488,11 @@
   animation: banner-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.mission-banner--reward {
+  background: var(--mlh-green);
+  color: var(--mlh-black);
+}
+
 @keyframes banner-pop {
   from { transform: scale(0.96); opacity: 0; }
   to { transform: scale(1); opacity: 1; }

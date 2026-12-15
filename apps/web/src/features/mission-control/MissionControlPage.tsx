@@ -164,7 +164,22 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
   const [openAtGeneration, setOpenAtGeneration] = useState<Record<string, boolean>>({});
   const [running, setRunning] = useState(false);
   const [gained, setGained] = useState<number | null>(null);
-  const [banner, setBanner] = useState<{ kind: "milestone" | "note"; text: string } | null>(null);
+  const [banner, setBanner] = useState<{ kind: "milestone" | "reward" | "note"; text: string } | null>(null);
+  const bannerTimer = useRef<number | null>(null);
+
+  const showBanner = useCallback((next: { kind: "milestone" | "reward" | "note"; text: string }, autoHideMs?: number) => {
+    if (bannerTimer.current) {
+      window.clearTimeout(bannerTimer.current);
+      bannerTimer.current = null;
+    }
+    setBanner(next);
+    if (autoHideMs) {
+      bannerTimer.current = window.setTimeout(() => {
+        setBanner(null);
+        bannerTimer.current = null;
+      }, autoHideMs);
+    }
+  }, []);
   const [celebrating, setCelebrating] = useState(false);
   const [approvedExpanded, setApprovedExpanded] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
@@ -221,20 +236,25 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
     previousPercent.current = progress.percent;
     if (!crossed.length) return;
     const milestone = crossed[crossed.length - 1];
-    setBanner({
-      kind: "milestone",
-      text:
-        milestone === 100
-          ? "100% of missions approved — ready to launch!"
-          : `${milestone}% of missions approved!`,
-    });
+    showBanner(
+      {
+        kind: "milestone",
+        text:
+          milestone === 100
+            ? "100% of missions approved — ready to launch!"
+            : `${milestone}% of missions approved!`,
+      },
+      3400,
+    );
     if (soundOn) sounds.milestone();
-    const timer = window.setTimeout(() => setBanner(null), 3200);
-    return () => window.clearTimeout(timer);
   }, [progress.percent, result, soundOn]);
 
   const generate = useCallback(async () => {
     setRunning(true);
+    if (bannerTimer.current) {
+      window.clearTimeout(bannerTimer.current);
+      bannerTimer.current = null;
+    }
     setBanner(null);
     setImportOpen(false);
     setDecisions({});
@@ -251,17 +271,20 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
       setResult(run);
       const attentionCount = Object.values(open).filter(Boolean).length;
       const readyCount = run.proposals.length - attentionCount;
-      setBanner({
+      showBanner({
         kind: "note",
         text: `Assignments ready: ${readyCount} quick approval${readyCount === 1 ? "" : "s"}, ${attentionCount} needing your review.`,
       });
     } finally {
       setRunning(false);
     }
-  }, [month, monthCoaches, events]);
+  }, [month, monthCoaches, events, showBanner]);
 
   const approve = useCallback(
     (eventId: string) => {
+      const target = proposals.find((proposal) => proposal.eventId === eventId);
+      const earned = target ? xpTotal(awardsFor([target], events, { [eventId]: { status: "approved" } })) : 0;
+      const eventName = byId.get(eventId)?.name ?? "Mission";
       setDecisions((current) => {
         const next = { ...current, [eventId]: { status: "approved" as const, at: new Date().toISOString() } };
         const nextProgress = progressFor(proposals, next);
@@ -271,9 +294,12 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
         }
         return next;
       });
+      if (earned > 0) {
+        showBanner({ kind: "reward", text: `+${earned} XP · ${eventName} cleared!` }, 2400);
+      }
       if (soundOn) sounds.approve();
     },
-    [proposals, soundOn],
+    [proposals, events, byId, soundOn, showBanner],
   );
 
   const reopen = useCallback((eventId: string) => {
@@ -335,9 +361,9 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
         return next;
       });
       if (soundOn) sounds.approve();
-      setBanner({ kind: "note", text: "Conflict resolved — the updated mission is ready for your approval." });
+      showBanner({ kind: "note", text: "Conflict resolved — the updated mission is ready for your approval." });
     },
-    [result, soundOn],
+    [result, soundOn, showBanner],
   );
 
   const addMonth = useCallback((target: string) => {
@@ -350,11 +376,11 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
     setAdjustments({});
     setImportOpen(false);
     setCsvErrors([]);
-    setBanner({
+    showBanner({
       kind: "note",
       text: `Loaded ${incoming.length} events for ${formatMonthLabel(target)}. Click Generate Assignments next.`,
     });
-  }, []);
+  }, [showBanner]);
 
   const uploadCsv = useCallback(
     async (file: File) => {
@@ -365,14 +391,14 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
         setEvents((current) => [...current, ...imported.events]);
         setResult(null);
         setDecisions({});
-        setBanner({
+        showBanner({
           kind: "note",
           text: `Added ${imported.events.length} event(s) from ${file.name}. Click Generate Assignments next.`,
         });
         if (imported.errors.length === 0) setImportOpen(false);
       }
     },
-    [month],
+    [month, showBanner],
   );
 
   const downloadTemplate = useCallback(() => {
@@ -600,7 +626,16 @@ export function MissionControlPage({ view, onView }: { view: CoachView; onView: 
           ) : null}
 
           {banner ? (
-            <p className={banner.kind === "milestone" ? "mission-banner" : "mc-status"} role="status">
+            <p
+              className={
+                banner.kind === "milestone"
+                  ? "mission-banner"
+                  : banner.kind === "reward"
+                    ? "mission-banner mission-banner--reward"
+                    : "mc-status"
+              }
+              role="status"
+            >
               {banner.text}
             </p>
           ) : null}
@@ -860,13 +895,13 @@ function friendlyFlag(code: string, message: string): string {
   }
 }
 
-/** "Priya: available Fri–Sun; local, no flight." → clean bullet points. */
+/** "Priya: available Fri–Sun; local, no flight; speaks en." → clean bullet points. */
 function reasonsOf(explanation: string): string[] {
   const withoutName = explanation.replace(/^[^:]+:\s*/, "").replace(/\.$/, "");
   return withoutName
     .split("; ")
     .map((reason) => reason.trim())
-    .filter(Boolean);
+    .filter((reason) => Boolean(reason) && !/^speaks\s+en$/i.test(reason));
 }
 
 function ScoreBar({ label, weight, value }: { label: string; weight: number; value: number }) {
