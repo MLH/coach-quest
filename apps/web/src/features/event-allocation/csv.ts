@@ -15,13 +15,14 @@ export interface CsvRowError {
 
 export interface CsvImport {
   events: MlhEvent[];
+  notes: Record<string, string>;
   errors: CsvRowError[];
 }
 
 export const CSV_TEMPLATE = [
-  "name,city,country,airport,start_date,end_date,attendees,league_priority,timezone,training_type",
-  "HackMIT,Boston,USA,BOS,2027-02-12,2027-02-14,900,1,America/New_York,",
-  "Cohort 13 Training,Madrid,Spain,MAD,2027-02-13,2027-02-14,220,4,Europe/Madrid,cohort",
+  "name,city,country,airport,start_date,end_date,attendees,league_priority,timezone,training_type,league_note",
+  "HackMIT,Boston,USA,BOS,2027-02-12,2027-02-14,900,1,America/New_York,,Hardware-centric coaCh preferred",
+  "Cohort 13 Training,Madrid,Spain,MAD,2027-02-13,2027-02-14,220,4,Europe/Madrid,cohort,Do not book as training event if solo",
 ].join("\n");
 
 /** Splits one CSV line, honouring "quoted, values" and doubled quotes. */
@@ -57,19 +58,20 @@ const TRAINING = new Set(["cohort", "paired", "debut"]);
 
 export function parseEventsCsv(text: string, fallbackMonth?: string): CsvImport {
   const events: MlhEvent[] = [];
+  const notes: Record<string, string> = {};
   const errors: CsvRowError[] = [];
   const lines = text
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
-  if (!lines.length) return { events, errors: [{ line: 0, message: "The file is empty." }] };
+  if (!lines.length) return { events, notes, errors: [{ line: 0, message: "The file is empty." }] };
 
   const header = splitLine(lines[0]).map((cell) => cell.toLowerCase().replace(/\s+/g, "_"));
   const column = (name: string) => header.indexOf(name);
   const required = ["name", "start_date", "end_date"];
   const missing = required.filter((name) => column(name) < 0);
   if (missing.length) {
-    return { events, errors: [{ line: 1, message: `The header is missing: ${missing.join(", ")}.` }] };
+    return { events, notes, errors: [{ line: 1, message: `The header is missing: ${missing.join(", ")}.` }] };
   }
 
   lines.slice(1).forEach((line, index) => {
@@ -107,8 +109,12 @@ export function parseEventsCsv(text: string, fallbackMonth?: string): CsvImport 
     const startDay = new Date(`${startDate}T00:00:00Z`).getUTCDay();
     const organizerArrival = `${startDate}T11:00:00`;
 
+    const id = `csv-${lineNumber}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24)}`;
+    const note = value("league_note") || value("notes");
+    if (note) notes[id] = note;
+
     events.push({
-      id: `csv-${lineNumber}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24)}`,
+      id,
       name,
       league: value("league") || "Imported",
       leaguePriority: (priority >= 1 && priority <= 5 ? priority : 3) as MlhEvent["leaguePriority"],
@@ -139,5 +145,5 @@ export function parseEventsCsv(text: string, fallbackMonth?: string): CsvImport 
     }
   });
 
-  return { events, errors };
+  return { events, notes, errors };
 }

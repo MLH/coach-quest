@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { CSV_TEMPLATE, parseEventsCsv } from "./csv";
 
 describe("CSV import", () => {
-  it("reads the template it hands out", () => {
-    const { events, errors } = parseEventsCsv(CSV_TEMPLATE, "2027-02");
+  it("reads the template it hands out including optional league notes", () => {
+    const { events, notes, errors } = parseEventsCsv(CSV_TEMPLATE, "2027-02");
     expect(errors).toEqual([]);
     expect(events).toHaveLength(2);
+    expect(notes[events[0].id]).toContain("Hardware-centric");
+    expect(notes[events[1].id]).toContain("training event");
     expect(events[0]).toMatchObject({
       name: "HackMIT",
       city: "Boston",
