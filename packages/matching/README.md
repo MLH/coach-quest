@@ -24,8 +24,13 @@ The result has, for every event: who's proposed for each spot (with lead, score,
 
 ## Gemini
 
-Set `GEMINI_API_KEY`, `GEMINI_MODEL` and `GEMINI_BASE_URL` (see `.env.example`). Gemini only re-ranks people who already pass every hard rule (±0.15 at most) and writes the explanations. Names and ages are never sent to it. Without Gemini, or if it fails, the engine falls back to its own ranking and flags `llm_unavailable`.
+Copy `.env.example` to `.env` and add a key from a billed Gemini project (the free tier has no quota for Gemini 4 Carbon). The client uses the Gemini **Interactions API** and sends the key in a header. Gemini only re-ranks people who already pass every hard rule (±0.15 at most) and writes the explanations. Names and ages are never sent to it. Without Gemini, or if it fails, the engine falls back to its own ranking and flags `llm_unavailable`.
 
 ## Tests
 
-`npm test -w @coach-quest/matching`
+`npm test -w @coach-quest/matching` runs everything except the live Gemini check, which only runs when switched on:
+
+```bash
+cd packages/matching
+GEMINI_LIVE=1 node --env-file=.env ../../node_modules/vitest/vitest.mjs run src/llm/live.test.ts
+```
