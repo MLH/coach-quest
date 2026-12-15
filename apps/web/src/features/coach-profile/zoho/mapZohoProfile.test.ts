@@ -107,6 +107,7 @@ describe("mapZohoProfile", () => {
     expect(app.workshopTrained).toBeNull();
     expect(app.coachOnCallTrained).toBeNull();
     expect(app.skills).toEqual([]);
+    expect(app.customSkills).toEqual([]);
   });
 
   it("carries the cartoon paths the sync downloaded", () => {
