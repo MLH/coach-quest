@@ -24,7 +24,7 @@ describe("journeyCheckpoints", () => {
 
   it("keeps only the tasks a coaCh or MLH actually closes", () => {
     const labels = journeyCheckpoints([]).map((step) => step.label);
-    expect(labels).toContain("Travel approval");
+    expect(labels).toContain("Travel booked");
     expect(labels).toContain("Sponsor activations");
     expect(labels).not.toContain("T-shirts");
     expect(labels).not.toContain("MLHer cartoons");

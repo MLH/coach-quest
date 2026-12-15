@@ -104,22 +104,13 @@ export function CoachMapPage({
     ? stagesCompleted({ startDate: next.startDate, endDate: next.endDate, travelBooked: next.travelBooked ?? false })
     : [];
 
-  const stageMilestones = ALLOCATION_STAGES.map((stage) => ({
-    key: stage.key,
-    label: stage.label,
-    owner: "staff" as const,
-    detail: zohoDone.includes(stage.key) ? "Closed from Zoho." : "MLH moves this stage.",
-    done: zohoDone.includes(stage.key) || doneTasks.includes(stage.key),
+  // Five flags, one per thing that still has to happen. The stages above are the
+  // headline, not extra steps: Zoho closes the travel and allocation milestones
+  // because it already knows whether the trip is booked.
+  const milestoneList = JOURNEY_CHECKLIST.map((task) => ({
+    ...task,
+    done: doneTasks.includes(task.key) || (task.owner === "staff" && next?.travelBooked === true),
   }));
-
-  const milestoneList = [
-    ...stageMilestones,
-    ...JOURNEY_CHECKLIST.map((task) => ({
-      ...task,
-      // A booked trip implies the approvals MLH owns; nothing else closes them here.
-      done: doneTasks.includes(task.key) || (task.owner === "staff" && next?.travelBooked === true),
-    })),
-  ];
 
   // The event pack ships separately, and its position comes from the shipments
   // Zoho holds: the status names it and the sync's own progress places it, so a
