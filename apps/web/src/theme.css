@@ -1,23 +1,6 @@
-:root {
-  --mlh-red: #e73427;
-  --mlh-blue: #1d539f;
-  --mlh-yellow: #f8b92a;
-  --mlh-navy: #102f4c;
-  --mlh-black: #242425;
-  --mlh-white: #f2f3f2;
-  --mlh-orange: #f57f2d;
-  --mlh-purple: #a453a0;
-  --mlh-green: #3aba96;
-  --mlh-grey-10: #e6e7e8;
-  --mlh-grey-25: #c7c8ca;
-  --mlh-grey-50: #939598;
-  --mlh-grey-75: #636466;
-  --mlh-grey-85: #4d4d4f;
-}
-
 body {
   margin: 0;
-  background: var(--mlh-navy);
-  color: var(--mlh-white);
-  font-family: system-ui, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
 }
