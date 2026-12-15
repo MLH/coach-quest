@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { CoachDirectoryEntry, CoachProfile } from "@coach-quest/shared";
+import { journeyCheckpoints } from "@coach-quest/shared";
 import { WorldMap, type MapPin } from "./components/WorldMap";
 import { CoachDirectory } from "./components/CoachDirectory";
 import { RailNav, type CoachView } from "./components/RailNav";
@@ -65,6 +66,8 @@ export function CoachMapPage({
     });
   }, [directory, coach, ownId]);
 
+  const checkpoints = useMemo(() => journeyCheckpoints([]), []);
+
   /** The journey the map will draw first: the soonest event still ahead of them. */
   const next = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -116,6 +119,30 @@ export function CoachMapPage({
           ) : (
             <p className="card__note">No event on the books yet, so there is nowhere to travel to.</p>
           )}
+
+          <div>
+            <p className="card__label">CHECKPOINTS ALONG THE WAY</p>
+            <ol className="quest">
+              {checkpoints.map((checkpoint, index) => (
+                <li
+                  key={checkpoint.key}
+                  className={`quest__step${checkpoint.done ? " quest__step--done" : ""}${
+                    !checkpoint.done && checkpoints.findIndex((step) => !step.done) === index ? " quest__step--next" : ""
+                  }`}
+                >
+                  <span className="quest__mark" aria-hidden>
+                    {checkpoint.done ? "★" : index + 1}
+                  </span>
+                  <span className="quest__label">{checkpoint.label}</span>
+                  <span className="quest__kind">{checkpoint.kind === "stage" ? "stage" : "task"}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="card__note">
+              Read from the allocation lifecycle and the per-allocation checklist in the project plan. Progress lands
+              here once Core records it; today every step starts unstarted.
+            </p>
+          </div>
         </section>
       </main>
     </div>

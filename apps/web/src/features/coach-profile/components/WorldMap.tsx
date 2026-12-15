@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
-import {
-  ICE_BOXES,
-  LAND_BOXES,
-  MAP_HEIGHT,
-  MAP_WIDTH,
-  REGIONS,
-  project,
-  type RegionKey,
-} from "../../../lib/geo";
+import { MAP_HEIGHT, MAP_WIDTH, REGIONS, project, type RegionKey } from "../../../lib/geo";
+import { ICE_PATH, LAND_PATH } from "../../../lib/worldLand";
+
+/** Levels and journeys share the map: a coaCh's home, or an event on their route. */
+export type MapPinKind = "coach" | "event";
+
+/** The node states the style guide defines, so an event pin can read as a level. */
+export type MapNodeState = "locked" | "available" | "assigned" | "in-progress" | "cleared";
 
 export interface MapPin {
   id: string;
@@ -15,52 +14,33 @@ export interface MapPin {
   lat: number;
   lon: number;
   region: RegionKey;
+  kind?: MapPinKind;
+  state?: MapNodeState;
   /** The link holder, so their own pin reads differently from everyone else's. */
   mine?: boolean;
 }
 
+/** A leg of a journey: home to event, or event to event. */
+export interface MapRoute {
+  from: { lat: number; lon: number };
+  to: { lat: number; lon: number };
+  label?: string;
+}
+
 interface WorldMapProps {
   pins: MapPin[];
+  routes?: MapRoute[];
   selectedId?: string;
   onSelect?: (id: string) => void;
 }
 
-const TILE = 4;
-
-/** One tile per land cell, deduped so overlapping boxes do not stack. */
-function tiles(boxes: [number, number, number, number][]): { x: number; y: number }[] {
-  const seen = new Set<string>();
-  const out: { x: number; y: number }[] = [];
-  for (const [north, south, west, east] of boxes) {
-    const top = project(north, west);
-    const bottom = project(south, east);
-    for (let x = Math.floor(top.x / TILE) * TILE; x <= bottom.x; x += TILE) {
-      for (let y = Math.floor(top.y / TILE) * TILE; y <= bottom.y; y += TILE) {
-        const key = `${x}:${y}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push({ x, y });
-      }
-    }
-  }
-  return out;
-}
-
 /**
- * The overworld: a 16-bit world map whose continents are tiles, with the three
- * staffing regions as zooms. Pins are real DOM nodes so they can be focused and
- * announced, as the style guide asks — the land is only a background layer.
+ * The overworld: real coastlines from Natural Earth, drawn as a raised plateau
+ * under a darker edge, with the three staffing regions as zooms. Pins are real
+ * DOM nodes so they can be focused and announced — the land is only a backdrop.
  */
-export function WorldMap({ pins, selectedId, onSelect }: WorldMapProps) {
+export function WorldMap({ pins, routes = [], selectedId, onSelect }: WorldMapProps) {
   const [region, setRegion] = useState<RegionKey>("world");
-
-  const land = useMemo(() => tiles(LAND_BOXES), []);
-  const ice = useMemo(() => tiles(ICE_BOXES), []);
-  /** The south edge of each landmass, drawn darker so continents read as plateaus. */
-  const cliffs = useMemo(() => {
-    const filled = new Set(land.map((tile) => `${tile.x}:${tile.y}`));
-    return land.filter((tile) => !filled.has(`${tile.x}:${tile.y + TILE}`));
-  }, [land]);
 
   const zoom = useMemo(() => {
     const bounds = REGIONS.find((entry) => entry.key === region) ?? REGIONS[0];
@@ -104,33 +84,51 @@ export function WorldMap({ pins, selectedId, onSelect }: WorldMapProps) {
       >
         <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill="var(--map-ocean)" />
         <g className="map__zoom" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }}>
-          {cliffs.map((tile) => (
-            <rect
-              key={`c${tile.x}:${tile.y}`}
-              x={tile.x}
-              y={tile.y + TILE}
-              width={TILE}
-              height={TILE}
-              fill="var(--map-cliff)"
-            />
-          ))}
-          {land.map((tile) => (
-            <rect key={`l${tile.x}:${tile.y}`} x={tile.x} y={tile.y} width={TILE} height={TILE} fill="var(--map-land)" />
-          ))}
-          {ice.map((tile) => (
-            <rect key={`i${tile.x}:${tile.y}`} x={tile.x} y={tile.y} width={TILE} height={TILE} fill="var(--map-ice)" />
-          ))}
+          {/* The plateau edge: the same coastline, pushed down and darkened. */}
+          <g transform="translate(0 3)">
+            <path d={LAND_PATH} fill="var(--map-cliff)" />
+            <path d={ICE_PATH} fill="var(--map-cliff)" />
+          </g>
+          <path d={LAND_PATH} fill="var(--map-land)" />
+          <path d={ICE_PATH} fill="var(--map-ice)" />
+
+          {routes.map((route, index) => {
+            const from = project(route.from.lat, route.from.lon);
+            const to = project(route.to.lat, route.to.lon);
+            return (
+              <line
+                key={`${route.label ?? "route"}-${index}`}
+                className="map__route"
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                strokeWidth={1.6 / zoom.scale}
+                strokeDasharray={`${4 / zoom.scale} ${3 / zoom.scale}`}
+              />
+            );
+          })}
+
           {pins.map((pin) => {
             const { x, y } = project(pin.lat, pin.lon);
             const active = pin.id === selectedId;
+            const state = pin.state ?? "available";
             return (
               <g
                 key={pin.id}
                 transform={`translate(${x} ${y})`}
-                className={`map__pin${active ? " map__pin--active" : ""}${pin.mine ? " map__pin--mine" : ""}`}
+                className={[
+                  "map__pin",
+                  `map__pin--${pin.kind ?? "coach"}`,
+                  `map__pin--${state}`,
+                  active ? "map__pin--active" : "",
+                  pin.mine ? "map__pin--mine" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 role={onSelect ? "button" : "img"}
                 tabIndex={onSelect ? 0 : undefined}
-                aria-label={`${pin.name}${pin.mine ? " (you)" : ""}`}
+                aria-label={`${pin.name}${pin.kind === "event" ? `, ${state}` : ""}${pin.mine ? " (you)" : ""}`}
                 onClick={() => onSelect?.(pin.id)}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter" && event.key !== " ") return;
@@ -139,11 +137,11 @@ export function WorldMap({ pins, selectedId, onSelect }: WorldMapProps) {
                 }}
               >
                 <title>{pin.name}</title>
-                {/* Counter-scaled so a pin stays the same size in every zoom. */}
-                <circle
-                  r={(active ? 5 : 3.6) / zoom.scale}
-                  strokeWidth={1.4 / zoom.scale}
-                />
+                {pin.kind === "event" ? (
+                  <rect x={-3.4} y={-3.4} width={6.8} height={6.8} />
+                ) : (
+                  <circle r={active ? 5 : 3.6} />
+                )}
               </g>
             );
           })}
