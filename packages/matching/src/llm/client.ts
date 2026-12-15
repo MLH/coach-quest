@@ -30,11 +30,34 @@ export function geminiConfigFromEnv(env: Record<string, string | undefined>): Ge
   return { apiKey: apiKey!, model: model!, baseUrl: baseUrl! };
 }
 
-/** TODO: implement once the Gemini 4 Carbon endpoint format is confirmed. */
-export function createGeminiClient(_config: GeminiConfig): LlmClient {
+/**
+ * Standard Gemini REST API: POST {baseUrl}/models/{model}:generateContent with
+ * the key in `x-goog-api-key`. If Gemini 4 Carbon sits behind a different
+ * gateway format, only this function needs to change.
+ */
+export function createGeminiClient(config: GeminiConfig): LlmClient {
+  const url = `${config.baseUrl.replace(/\/+$/, "")}/models/${encodeURIComponent(config.model)}:generateContent`;
   return {
-    async complete() {
-      throw new Error("Gemini client not implemented yet");
+    async complete(prompt, opts = {}) {
+      const res = await fetch(url, {
+        method: "POST",
+        signal: opts.signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.2,
+            ...(opts.json ? { responseMimeType: "application/json" } : {}),
+          },
+        }),
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const data = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      if (!text) throw new Error("Gemini returned no text");
+      return text;
     },
   };
 }

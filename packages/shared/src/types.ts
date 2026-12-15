@@ -66,7 +66,7 @@ export interface MlhEvent {
   travelEase: 1 | 2 | 3 | 4 | 5; // 5 = easiest
   language: string;
   requests: {
-    /** Requested coach ids. Boost only; not always honored. */
+    /** Requested coaCh ids. Boost only; not always honored. */
     staffPreference?: string[];
     hardwareExpertise?: boolean;
   };
