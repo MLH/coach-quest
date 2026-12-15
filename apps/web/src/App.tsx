@@ -32,7 +32,23 @@ export default function App() {
     return <Locked message={error} />;
   }
   if (status === "error" || !snapshot) {
-    return <p className="p-10 text-center text-sm text-mlh-red">Could not load your coaCh profile: {error}</p>;
+    return (
+      <div className="screen">
+        <main className="main">
+          <section className="card" aria-label="Could not load">
+            <div>
+              <h1 className="card__title">COULD NOT LOAD YOUR PROFILE</h1>
+              <p className="card__hint">{error}</p>
+            </div>
+            <p className="card__note">
+              <button type="button" className="chip chip--button chip--on" onClick={() => window.location.reload()}>
+                Try again
+              </button>
+            </p>
+          </section>
+        </main>
+      </div>
+    );
   }
 
   return (
