@@ -304,6 +304,21 @@ export function WorldMap({ pins, routes = [], journey = null, selectedId, onSele
                   <title>{`${index + 1}. ${node.label}${node.done ? " (done)" : ""}`}</title>
                 </g>
               ))}
+              {/* The destination: a schoolhouse at the event, so the arc has a landmark. */}
+              <g
+                className="map__school"
+                transform={`translate(${line.to.x} ${line.to.y}) scale(${3.2 / zoom.scale})`}
+              >
+                <title>{journey.destination}</title>
+                <rect x="-7" y="-1" width="14" height="8" fill="var(--mlh-grey-10)" stroke="var(--mlh-black)" strokeWidth="0.8" />
+                <polygon points="-8,-1 0,-6 8,-1" fill="var(--mlh-red)" stroke="var(--mlh-black)" strokeWidth="0.8" />
+                <rect x="-1.6" y="2" width="3.2" height="5" fill="var(--mlh-navy)" stroke="var(--mlh-black)" strokeWidth="0.6" />
+                <rect x="-5.4" y="1" width="2.4" height="2.4" fill="var(--mlh-yellow)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+                <rect x="3" y="1" width="2.4" height="2.4" fill="var(--mlh-yellow)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+                <rect x="-0.4" y="-9" width="0.8" height="3.6" fill="var(--mlh-black)" />
+                <rect x="0.4" y="-9" width="3" height="2" fill="var(--mlh-green)" stroke="var(--mlh-black)" strokeWidth="0.5" />
+              </g>
+
               {/* The coaCh themselves, scaled so they read the same at any zoom. */}
               <g
                 className="map__traveller"
