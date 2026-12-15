@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ageBand } from "@coach-quest/shared";
 import {
   ALLOCATION_STAGES,
   JOURNEY_CHECKLIST,
@@ -53,5 +54,15 @@ describe("the event pack", () => {
   it("names each status in words", () => {
     expect(eventPackStatusLabel("in_transit")).toBe("In transit");
     expect(eventPackStatusLabel("delivered")).toBe("Delivered at the venue");
+  });
+});
+
+describe("ageBand", () => {
+  it("says under 21 for anyone 20 or younger and never shows a number", () => {
+    expect(ageBand(18)).toBe("Under 21");
+    expect(ageBand(20)).toBe("Under 21");
+    expect(ageBand(21)).toBe("21+");
+    expect(ageBand(42)).toBe("21+");
+    expect(ageBand(null)).toBeNull();
   });
 });

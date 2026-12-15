@@ -23,6 +23,12 @@ npm run typecheck
 UI work follows [design/STYLE_GUIDE.md](design/STYLE_GUIDE.md): tokens from
 `apps/web/src/styles/tokens.css`, component classes in `apps/web/src/styles/components.css`.
 
+## The demo link
+
+For a look at the app without a Zoho record or an access link of your own, open
+`/?t=keyboard-koala-demo-quest-link`. It signs in as an invented coaCh (Keyboard Koala) as
+a Full Time MLHer, with a synthetic profile that reads nothing from real data.
+
 ## coaCh profiles
 
 Every coaCh profile is generated from Zoho: `Staff_Report` for the person,
