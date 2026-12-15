@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN, COACH, accessForToken, hashToken, recordIdForToken } from "./access.mjs";
+import { ADMIN, COACH, accessForToken, hashToken, recordIdForToken, roleForStaffRow } from "./access.mjs";
 
 const coachToken = "a".repeat(32);
 const adminToken = "b".repeat(32);
@@ -43,5 +43,20 @@ describe("accessForToken", () => {
   it("keeps only hashes, never the token itself", () => {
     expect(JSON.stringify(tokens)).not.toContain(coachToken);
     expect(recordIdForToken(tokens, coachToken)).toBe("synthetic-1001");
+  });
+});
+
+describe("roleForStaffRow", () => {
+  it("makes a Full Time MLHer an admin from Types even when the employee number is blank", () => {
+    expect(roleForStaffRow({ Types: ["Event Staff", "Full-Time MLHer"], Full_Time_Employee_Number: "" })).toBe(ADMIN);
+  });
+
+  it("also makes an admin from the employee number alone", () => {
+    expect(roleForStaffRow({ Full_Time_Employee_Number: "1" })).toBe(ADMIN);
+  });
+
+  it("leaves a coaCh a coaCh", () => {
+    expect(roleForStaffRow({ Types: ["Coach"], Full_Time_Employee_Number: "" })).toBe(COACH);
+    expect(roleForStaffRow({})).toBe(COACH);
   });
 });

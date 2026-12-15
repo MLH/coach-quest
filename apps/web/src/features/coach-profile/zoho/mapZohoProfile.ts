@@ -33,11 +33,12 @@ export interface ZohoStaffRow {
   Travel_Starting_Location?: ZohoValue;
   Preferred_Airport?: ZohoValue;
   Calendly_Slug?: ZohoValue;
-  Debut_Hackathon?: ZohoValue;
+  /** A lookup field, so an object rather than a string. */
+  Debut_Hackathon?: ZohoValue | Partial<ZohoLookup>;
   Number_of_Assignments?: ZohoValue;
   Date_of_Last_Assignment?: ZohoValue;
   Months_Since_Last_Assignment?: ZohoValue;
-  [extraField: string]: ZohoValue | string[] | undefined;
+  [extraField: string]: ZohoValue | string[] | Partial<ZohoLookup> | undefined;
 }
 
 export interface ZohoLookup {
@@ -47,6 +48,8 @@ export interface ZohoLookup {
   Identifier?: string;
   Name?: string;
   League?: string;
+  /** Lookups into event reports answer with the semester identifier. */
+  semester_identifier?: string;
   Event_Specifics_List?: { ID: string; Name: string }[];
 }
 
@@ -71,6 +74,17 @@ const str = (v: ZohoValue | string[] | undefined): string => {
   if (v === null || v === undefined) return "";
   if (Array.isArray(v)) return v.join(", ");
   return String(v).trim();
+};
+
+/**
+ * A Zoho lookup field answers with an object, not a string — `Debut_Hackathon`
+ * is `{ ID, semester_identifier, zc_display_value }` — so read its label rather
+ * than letting "[object Object]" reach the card.
+ */
+const lookupLabel = (v: unknown): string => {
+  if (!v || typeof v !== "object") return str(v as ZohoValue);
+  const record = v as { zc_display_value?: unknown; Name?: unknown; semester_identifier?: unknown };
+  return str(record.zc_display_value as ZohoValue) || str(record.Name as ZohoValue) || str(record.semester_identifier as ZohoValue);
 };
 
 const num = (v: ZohoValue): number | null => {
@@ -221,7 +235,7 @@ export function mapZohoProfile({ staff, assignments, syncedAt, now, cartoon }: M
     preferredAirport: str(staff.Preferred_Airport),
     startingLocation: str(staff.Travel_Starting_Location),
     calendlySlug: str(staff.Calendly_Slug),
-    firstEvent: str(staff.Debut_Hackathon),
+    firstEvent: lookupLabel(staff.Debut_Hackathon),
     metrics: {
       assignments: num(staff.Number_of_Assignments) ?? staffingHistory.length,
       lastAssignmentDate: date(staff.Date_of_Last_Assignment),
