@@ -43,13 +43,13 @@ export function Celebration({ summary, achievements, onClose }: CelebrationProps
 
         <dl className="celebration__stats">
           <div>
-            <dt>Missions approved</dt>
+            <dt>Events approved</dt>
             <dd>
               {summary.eventsTotal}/{summary.eventsTotal}
             </dd>
           </div>
           <div>
-            <dt>Missions fully staffed</dt>
+            <dt>Events fully staffed</dt>
             <dd>
               {summary.eventsStaffed}/{summary.eventsTotal}
             </dd>
@@ -85,7 +85,7 @@ export function Celebration({ summary, achievements, onClose }: CelebrationProps
 
         {summary.eventsStaffed < summary.eventsTotal ? (
           <p className="celebration__caveat">
-            {summary.eventsTotal - summary.eventsStaffed} mission(s) are approved but still short of a coaCh — they stay
+            {summary.eventsTotal - summary.eventsStaffed} event(s) are approved but still short of a coaCh — they stay
             on the board as exceptions until someone is found.
           </p>
         ) : null}

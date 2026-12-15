@@ -6,7 +6,7 @@
  * if the spot is filled by someone the engine considered valid — an override that
  * overruled a hard rule earns nothing, so filling a slot is never rewarded on its
  * own. And every award is keyed by `eventId:slotIndex:coachId`, so approving the
- * same thing twice earns nothing the second time, and reopening a mission
+ * same thing twice earns nothing the second time, and reopening a event
  * removes exactly what that approval earned.
  */
 import type { EventProposal, MlhEvent } from "@coach-quest/shared";
@@ -21,11 +21,11 @@ export interface Decision {
 export type Decisions = Record<string, Decision>;
 
 export const XP = {
-  /** One approved, valid coaCh on one mission. */
+  /** One approved, valid coaCh on one event. */
   assignment: 100,
   /** Both halves of a training pairing approved. */
   trainingPair: 50,
-  /** A two-person mission fully staffed and approved. */
+  /** A two-person event fully staffed and approved. */
   pairBonus: 25,
 } as const;
 
@@ -35,7 +35,7 @@ export const LEVEL_TITLES = [
   "Cadet",
   "Quartermaster",
   "Strategist",
-  "Mission Lead",
+  "Event Lead",
   "Campaign Commander",
 ] as const;
 
@@ -115,7 +115,7 @@ export function awardsFor(proposals: EventProposal[], events: MlhEvent[], decisi
         coachId: "",
         kind: "pair_bonus",
         xp: XP.pairBonus,
-        label: `Two-person mission fully staffed at ${eventById.get(proposal.eventId)?.name ?? proposal.eventId}`,
+        label: `Two-person event fully staffed at ${eventById.get(proposal.eventId)?.name ?? proposal.eventId}`,
       });
     }
   }
@@ -154,7 +154,7 @@ export interface Progress {
   percent: number;
 }
 
-/** Progress follows approvals, so it can move backwards when a mission is reopened. */
+/** Progress follows approvals, so it can move backwards when a event is reopened. */
 export function progressFor(proposals: EventProposal[], decisions: Decisions): Progress {
   const total = proposals.length;
   const approved = proposals.filter((proposal) => approvalOf(decisions, proposal.eventId) === "approved").length;
@@ -185,13 +185,13 @@ export interface Achievement {
 
 export const ACHIEVEMENT_COPY: Record<AchievementKey, { label: string; description: string }> = {
   mentor_match: { label: "Mentor Match", description: "Confirmed a training pairing." },
-  problem_solver: { label: "Problem Solver", description: "Cleared a mission that had an exception." },
+  problem_solver: { label: "Problem Solver", description: "Cleared a event that had an exception." },
   master_strategist: { label: "Master Strategist", description: "Completed the whole month." },
 };
 
 /**
  * Earned achievements, keyed so they are never awarded twice. `resolvedEventIds`
- * is the set of missions that had an open exception when the run happened and
+ * is the set of events that had an open exception when the run happened and
  * have since been approved — solving a real problem, not merely approving.
  */
 export function achievementsFor({
@@ -268,7 +268,7 @@ export function summaryFor({
   };
 }
 
-/** Missions whose exception is gone: they had open issues at generation and are now approved. */
+/** Events whose exception is gone: they had open issues at generation and are now approved. */
 export function resolvedEvents(
   proposals: EventProposal[],
   decisions: Decisions,

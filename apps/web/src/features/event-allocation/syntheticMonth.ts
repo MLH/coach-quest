@@ -1,8 +1,8 @@
 /**
- * A synthetic month for the Mission Control demo.
+ * A synthetic month for the Event Allocation demo.
  *
  * Hand-shaped so a single run produces one of every state an admin has to deal
- * with: a clean solo mission, a fully staffed pair, a training pairing, a
+ * with: a clean solo event, a fully staffed pair, a training pairing, a
  * same-priority tie, an event whose only candidates are at the monthly cap, and
  * an event nobody eligible can take. No real people, no Zoho, no network.
  */
@@ -501,10 +501,10 @@ export function coachesForMonth(month: string): AllocationCoach[] {
       ...coach.profile,
       app: {
         ...coach.profile.app,
-        availability: coach.profile.app.availability.map((submission) => {
-          const ordinal = januaryFridays.indexOf(submission.weekendStart);
+        availability: coach.profile.app.availability.map((subevent) => {
+          const ordinal = januaryFridays.indexOf(subevent.weekendStart);
           const target = fridays[Math.min(Math.max(ordinal, 0), fridays.length - 1)];
-          return { ...submission, weekendStart: target };
+          return { ...subevent, weekendStart: target };
         }),
       },
     },

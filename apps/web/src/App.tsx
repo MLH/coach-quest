@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useCoachProfiles } from "./features/coach-profile/data/useCoachProfiles";
 import { CoachProfilePage } from "./features/coach-profile/CoachProfilePage";
 import { CoachMapPage } from "./features/coach-profile/CoachMapPage";
-import { MissionControlPage } from "./features/mission-control/MissionControlPage";
+import { EventAllocationPage } from "./features/event-allocation/EventAllocationPage";
 import type { CoachView } from "./features/coach-profile/components/RailNav";
 
 function Locked({ message }: { message?: string | null }) {
@@ -29,7 +29,8 @@ function Locked({ message }: { message?: string | null }) {
 function viewFromHash(): CoachView {
   const hash = window.location.hash.replace("#", "");
   if (hash === "map") return "map";
-  if (hash === "mission") return "mission";
+  // "#mission" is the old name for the admin surface; keep the old links working.
+  if (hash === "events" || hash === "mission") return "events";
   return "profile";
 }
 
@@ -75,9 +76,9 @@ export default function App() {
     );
   }
 
-  // Mission Control is the admin surface; a coaCh's own link has no way in.
-  if (view === "mission" && role === "admin") {
-    return <MissionControlPage view={view} onView={goTo} />;
+  // Event allocation is the admin surface; a coaCh's own link has no way in.
+  if (view === "events" && role === "admin") {
+    return <EventAllocationPage view={view} onView={goTo} />;
   }
 
   if (view === "map") {

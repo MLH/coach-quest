@@ -1,11 +1,11 @@
-/* Mission Control: the admin surface. Same tokens as the coach side, no new hues. */
+/* Allocation Control: the admin surface. Same tokens as the coach side, no new hues. */
 
-.mission-head {
+.allocation-head {
   display: grid;
   gap: var(--space-4);
 }
 
-.mission-head__top {
+.allocation-head__top {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -13,20 +13,20 @@
   justify-content: space-between;
 }
 
-.mission-head__actions {
+.allocation-head__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.mission-head__meters {
+.allocation-head__meters {
   display: grid;
   gap: var(--space-4);
   align-items: center;
 }
 
 @media (min-width: 760px) {
-  .mission-head__meters {
+  .allocation-head__meters {
     grid-template-columns: 180px minmax(0, 1fr);
   }
 }
@@ -183,7 +183,7 @@
 }
 
 /* ---------- Banners ---------- */
-.mission-banner {
+.allocation-banner {
   margin: 0;
   padding: var(--space-3);
   font: 10px var(--font-display);
@@ -201,26 +201,26 @@
   to { transform: scale(1); opacity: 1; }
 }
 
-/* ---------- Mission groups ---------- */
-.mission-group {
+/* ---------- Allocation groups ---------- */
+.allocation-group {
   display: grid;
   gap: var(--space-3);
 }
 
-.mission-group__head {
+.allocation-group__head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
 }
 
-.mission-group__title {
+.allocation-group__title {
   margin: 0;
   font: 14px var(--font-display);
   color: var(--mlh-white);
 }
 
-.mission-group__count {
+.allocation-group__count {
   font: 8px var(--font-display);
   padding: 2px var(--space-2);
   color: var(--mlh-black);
@@ -229,25 +229,25 @@
   border-radius: var(--radius-pill);
 }
 
-.mission-group__hint {
+.allocation-group__hint {
   flex: 1 1 100%;
   font-size: 15px;
   color: var(--color-muted);
 }
 
-/* ---------- Mission grid ---------- */
-.missions {
+/* ---------- Allocation grid ---------- */
+.allocations {
   display: grid;
   gap: var(--space-4);
 }
 
 @media (min-width: 900px) {
-  .missions {
+  .allocations {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.mission {
+.allocation {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -257,41 +257,41 @@
   box-shadow: var(--shadow-pixel);
 }
 
-.mission--cleared {
+.allocation--cleared {
   border-color: var(--mlh-green);
 }
 
-.mission--exception {
+.allocation--exception {
   border-color: var(--mlh-red);
 }
 
-.mission--ready {
+.allocation--ready {
   border-color: var(--mlh-yellow);
 }
 
-.mission__head {
+.allocation__head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
-.mission__id {
+.allocation__id {
   flex: 1;
   min-width: 0;
 }
 
-.mission__name {
+.allocation__name {
   margin: 0;
   font: 700 16px/1.3 var(--font-body);
   color: var(--mlh-white);
 }
 
-.mission__meta {
+.allocation__meta {
   font-size: 14px;
   color: var(--color-muted);
 }
 
-/* The mission's planet: dark until it holds staff, lit when it does. */
+/* The allocation's planet: dark until it holds staff, lit when it does. */
 .planet {
   flex: none;
   width: 22px;
@@ -320,31 +320,31 @@
   50% { box-shadow: 0 0 10px rgba(248, 185, 42, 0.8); }
 }
 
-.mission__state {
+.allocation__state {
   flex: none;
 }
 
-.mission__state--cleared {
+.allocation__state--cleared {
   background: var(--mlh-green);
   color: var(--mlh-black);
 }
 
-.mission__state--ready {
+.allocation__state--ready {
   background: var(--mlh-yellow);
   color: var(--mlh-black);
 }
 
-.mission__state--exception {
+.allocation__state--exception {
   background: var(--mlh-red);
   color: var(--mlh-white);
 }
 
-.mission__state--warn {
+.allocation__state--warn {
   background: var(--mlh-orange);
   color: var(--mlh-black);
 }
 
-.mission--warn {
+.allocation--warn {
   border-color: var(--mlh-orange);
 }
 
@@ -353,7 +353,7 @@
 }
 
 /* ---------- Slots ---------- */
-.mission__slots {
+.allocation__slots {
   display: grid;
   gap: var(--space-2);
   padding: 0;
@@ -361,7 +361,7 @@
   list-style: none;
 }
 
-.mission__slot {
+.allocation__slot {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
@@ -369,14 +369,14 @@
   border-radius: var(--radius-md);
 }
 
-.mission__slot-row {
+.allocation__slot-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.mission__role {
+.allocation__role {
   font: 8px var(--font-display);
   padding: 4px var(--space-2);
   border: 2px solid var(--mlh-black);
@@ -385,16 +385,16 @@
   color: var(--mlh-white);
 }
 
-.mission__role--trainer {
+.allocation__role--trainer {
   background: var(--mlh-purple);
 }
 
-.mission__role--trainee {
+.allocation__role--trainee {
   background: var(--mlh-orange);
   color: var(--mlh-black);
 }
 
-.mission__who {
+.allocation__who {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -402,14 +402,14 @@
   color: var(--mlh-white);
 }
 
-.mission__score {
+.allocation__score {
   margin-left: auto;
   font: 10px var(--font-display);
   color: var(--color-xp);
 }
 
 /* The engine's own reasons, as sentences an admin can skim. */
-.mission__reasons {
+.allocation__reasons {
   display: grid;
   gap: 2px;
   margin: 0;
@@ -417,7 +417,7 @@
   list-style: none;
 }
 
-.mission__reasons li {
+.allocation__reasons li {
   position: relative;
   padding-left: var(--space-3);
   font-size: 15px;
@@ -425,15 +425,15 @@
   color: var(--mlh-grey-10);
 }
 
-.mission__reasons li::before {
+.allocation__reasons li::before {
   content: "›";
   position: absolute;
   left: 2px;
   color: var(--mlh-green);
 }
 
-/* One line that says why the mission needs a person, before the detail. */
-.mission__blocker {
+/* One line that says why the allocation needs a person, before the detail. */
+.allocation__blocker {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   font-size: 15px;
@@ -444,12 +444,12 @@
   border-radius: var(--radius-sm);
 }
 
-.mission__blocker--more {
+.allocation__blocker--more {
   font-weight: 400;
 }
 
 /* Match score, with its label, big enough to read at a glance. */
-.mission__score {
+.allocation__score {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
@@ -458,7 +458,7 @@
   color: var(--color-xp);
 }
 
-.mission__score-label {
+.allocation__score-label {
   font: 12px var(--font-body);
   color: var(--color-muted);
 }
@@ -545,19 +545,19 @@
   color: var(--color-muted);
 }
 
-/* ---------- Expandable mission reasoning ---------- */
-.mission__detail {
+/* ---------- Expandable allocation reasoning ---------- */
+.allocation__detail {
   border-top: 2px solid color-mix(in srgb, var(--mlh-white) 10%, transparent);
   padding-top: var(--space-2);
 }
 
-.mission__detail-body {
+.allocation__detail-body {
   display: grid;
   gap: var(--space-3);
   padding-top: var(--space-2);
 }
 
-.mission__detail-slot {
+.allocation__detail-slot {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -565,7 +565,7 @@
   border-radius: var(--radius-md);
 }
 
-.mission__detail-head {
+.allocation__detail-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -574,7 +574,7 @@
   color: var(--mlh-white);
 }
 
-.mission__detail-swap {
+.allocation__detail-swap {
   display: grid;
   gap: var(--space-1);
   font-size: 14px;
@@ -599,14 +599,14 @@
   outline-offset: 2px;
 }
 
-.mission__foot {
+.allocation__foot {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
 
-.mission__caveat {
+.allocation__caveat {
   font-size: 14px;
   color: var(--color-muted);
 }
@@ -777,7 +777,7 @@
   .xp__fill,
   .planet--ready,
   .xp__gain,
-  .mission-banner,
+  .allocation-banner,
   .celebration__trophy,
   .confetti {
     animation: none;

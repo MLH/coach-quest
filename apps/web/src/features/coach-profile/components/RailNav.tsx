@@ -1,4 +1,4 @@
-export type CoachView = "profile" | "map" | "mission";
+export type CoachView = "profile" | "map" | "events";
 
 interface RailNavProps {
   view: CoachView;
@@ -12,7 +12,7 @@ export function RailNav({ view, onChange, showAllocation = false }: RailNavProps
   const views: { key: CoachView; label: string }[] = [
     { key: "profile", label: "PROFILE" },
     { key: "map", label: "MAP" },
-    ...(showAllocation ? [{ key: "mission" as const, label: "MISSIONS" }] : []),
+    ...(showAllocation ? [{ key: "events" as const, label: "EVENTS" }] : []),
   ];
   return (
     <div className="rail__nav" role="tablist" aria-label="Coach Quest views">
