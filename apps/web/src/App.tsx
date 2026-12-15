@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useCoachProfiles } from "./features/coach-profile/data/useCoachProfiles";
 import { CoachProfilePage } from "./features/coach-profile/CoachProfilePage";
 import { CoachMapPage } from "./features/coach-profile/CoachMapPage";
+import { MissionControlPage } from "./features/mission-control/MissionControlPage";
 import type { CoachView } from "./features/coach-profile/components/RailNav";
 
 function Locked({ message }: { message?: string | null }) {
@@ -26,7 +27,10 @@ function Locked({ message }: { message?: string | null }) {
 }
 
 function viewFromHash(): CoachView {
-  return window.location.hash.replace("#", "") === "map" ? "map" : "profile";
+  const hash = window.location.hash.replace("#", "");
+  if (hash === "map") return "map";
+  if (hash === "mission") return "mission";
+  return "profile";
 }
 
 export default function App() {
@@ -42,7 +46,7 @@ export default function App() {
 
   const goTo = (next: CoachView) => {
     setView(next);
-    window.location.hash = next === "map" ? "map" : "profile";
+    window.location.hash = next === "profile" ? "profile" : next;
   };
 
   if (status === "loading") {
@@ -69,6 +73,11 @@ export default function App() {
         </main>
       </div>
     );
+  }
+
+  // Mission Control is the admin surface; a coaCh's own link has no way in.
+  if (view === "mission" && role === "admin") {
+    return <MissionControlPage view={view} onView={goTo} />;
   }
 
   if (view === "map") {

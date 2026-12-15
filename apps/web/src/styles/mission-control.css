@@ -1,0 +1,790 @@
+/* Mission Control: the admin surface. Same tokens as the coach side, no new hues. */
+
+.mission-head {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mission-head__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.mission-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mission-head__meters {
+  display: grid;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .mission-head__meters {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+
+/* ---------- Bring in events ---------- */
+.import {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--mlh-white) 6%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.import__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.import__field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 260px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* ---------- Campaign ring ---------- */
+.ring {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  position: relative;
+}
+
+.ring__svg {
+  width: 132px;
+  height: 132px;
+  transform: rotate(-90deg);
+}
+
+.ring__track {
+  fill: none;
+  stroke: var(--mlh-grey-85);
+  stroke-width: 10;
+}
+
+.ring__fill {
+  fill: none;
+  stroke: var(--color-xp);
+  stroke-width: 10;
+  stroke-linecap: square;
+  transition: stroke-dashoffset 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  filter: drop-shadow(0 0 6px rgba(248, 185, 42, 0.55));
+}
+
+.ring__tick {
+  fill: var(--mlh-navy);
+}
+
+.ring__centre {
+  position: absolute;
+  top: 40px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.ring__value {
+  font: 20px var(--font-display);
+  color: var(--mlh-white);
+}
+
+.ring__label {
+  font: 8px var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--mlh-grey-25);
+}
+
+.ring__caption {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* ---------- XP ---------- */
+.xp {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.xp__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.xp__rank {
+  font: 10px var(--font-display);
+  color: var(--color-xp);
+}
+
+.xp__title {
+  color: var(--mlh-white);
+  letter-spacing: 0.04em;
+}
+
+.xp__total {
+  position: relative;
+  font: 10px var(--font-display);
+  color: var(--mlh-white);
+}
+
+.xp__gain {
+  position: absolute;
+  right: 0;
+  top: -18px;
+  font: 8px var(--font-display);
+  color: var(--color-stamina);
+  animation: xp-float 1500ms ease-out forwards;
+}
+
+@keyframes xp-float {
+  0% { opacity: 0; transform: translateY(6px); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+
+.xp__track {
+  height: 16px;
+  background: var(--mlh-grey-85);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.xp__fill {
+  height: 100%;
+  background: var(--color-stamina);
+  transition: width 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.xp__caption {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* A plain button keeps the user agent's light face, so every non-primary action
+   in this surface carries its own fill. */
+.btn--neutral {
+  background: var(--mlh-grey-85);
+  color: var(--mlh-white);
+}
+
+/* ---------- Banners ---------- */
+.mission-banner {
+  margin: 0;
+  padding: var(--space-3);
+  font: 10px var(--font-display);
+  letter-spacing: 0.04em;
+  color: var(--mlh-black);
+  background: var(--color-xp);
+  border: 3px solid var(--mlh-black);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pixel);
+  animation: banner-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes banner-pop {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ---------- Mission groups ---------- */
+.mission-group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mission-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.mission-group__title {
+  margin: 0;
+  font: 14px var(--font-display);
+  color: var(--mlh-white);
+}
+
+.mission-group__count {
+  font: 8px var(--font-display);
+  padding: 2px var(--space-2);
+  color: var(--mlh-black);
+  background: var(--mlh-grey-10);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-pill);
+}
+
+.mission-group__hint {
+  flex: 1 1 100%;
+  font-size: 15px;
+  color: var(--color-muted);
+}
+
+/* ---------- Mission grid ---------- */
+.missions {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .missions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mission {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pixel);
+}
+
+.mission--cleared {
+  border-color: var(--mlh-green);
+}
+
+.mission--exception {
+  border-color: var(--mlh-red);
+}
+
+.mission--ready {
+  border-color: var(--mlh-yellow);
+}
+
+.mission__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mission__id {
+  flex: 1;
+  min-width: 0;
+}
+
+.mission__name {
+  margin: 0;
+  font: 700 16px/1.3 var(--font-body);
+  color: var(--mlh-white);
+}
+
+.mission__meta {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* The mission's planet: dark until it holds staff, lit when it does. */
+.planet {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--mlh-black);
+  background: var(--mlh-grey-50);
+}
+
+.planet--ready {
+  background: var(--mlh-yellow);
+  animation: planet-pulse 2.2s ease-in-out infinite;
+}
+
+.planet--cleared {
+  background: var(--mlh-green);
+  box-shadow: 0 0 12px var(--mlh-green);
+}
+
+.planet--exception {
+  background: var(--mlh-red);
+}
+
+@keyframes planet-pulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(248, 185, 42, 0); }
+  50% { box-shadow: 0 0 10px rgba(248, 185, 42, 0.8); }
+}
+
+.mission__state {
+  flex: none;
+}
+
+.mission__state--cleared {
+  background: var(--mlh-green);
+  color: var(--mlh-black);
+}
+
+.mission__state--ready {
+  background: var(--mlh-yellow);
+  color: var(--mlh-black);
+}
+
+.mission__state--exception {
+  background: var(--mlh-red);
+  color: var(--mlh-white);
+}
+
+.mission__state--warn {
+  background: var(--mlh-orange);
+  color: var(--mlh-black);
+}
+
+.mission--warn {
+  border-color: var(--mlh-orange);
+}
+
+.planet--warn {
+  background: var(--mlh-orange);
+}
+
+/* ---------- Slots ---------- */
+.mission__slots {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.mission__slot {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--mlh-white) 6%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.mission__slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mission__role {
+  font: 8px var(--font-display);
+  padding: 4px var(--space-2);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary);
+  color: var(--mlh-white);
+}
+
+.mission__role--trainer {
+  background: var(--mlh-purple);
+}
+
+.mission__role--trainee {
+  background: var(--mlh-orange);
+  color: var(--mlh-black);
+}
+
+.mission__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 700 16px/1.2 var(--font-body);
+  color: var(--mlh-white);
+}
+
+.mission__score {
+  margin-left: auto;
+  font: 10px var(--font-display);
+  color: var(--color-xp);
+}
+
+/* The engine's own reasons, as sentences an admin can skim. */
+.mission__reasons {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission__reasons li {
+  position: relative;
+  padding-left: var(--space-3);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--mlh-grey-10);
+}
+
+.mission__reasons li::before {
+  content: "›";
+  position: absolute;
+  left: 2px;
+  color: var(--mlh-green);
+}
+
+/* One line that says why the mission needs a person, before the detail. */
+.mission__blocker {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--mlh-white);
+  background: color-mix(in srgb, var(--mlh-red) 24%, transparent);
+  border-left: 4px solid var(--mlh-red);
+  border-radius: var(--radius-sm);
+}
+
+.mission__blocker--more {
+  font-weight: 400;
+}
+
+/* Match score, with its label, big enough to read at a glance. */
+.mission__score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-left: auto;
+  font: 14px var(--font-display);
+  color: var(--color-xp);
+}
+
+.mission__score-label {
+  font: 12px var(--font-body);
+  color: var(--color-muted);
+}
+
+/* ---------- Score breakdown ---------- */
+.scores {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 32px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.score__label {
+  font-size: 14px;
+  color: var(--mlh-white);
+}
+
+.score__weight {
+  color: var(--color-muted);
+}
+
+.score__track {
+  height: 8px;
+  background: var(--mlh-grey-85);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.score__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-secondary);
+}
+
+.score__value {
+  font: 12px var(--font-display);
+  color: var(--mlh-grey-10);
+  text-align: right;
+}
+
+.chip--lead {
+  background: var(--mlh-yellow);
+  color: var(--mlh-black);
+  font: 8px var(--font-display);
+}
+
+/* ---------- Flags ---------- */
+.flags,
+.checklist {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.flag,
+.checklist__item {
+  font-size: 14px;
+  line-height: 1.4;
+  padding: var(--space-2);
+  color: var(--mlh-grey-25);
+  background: color-mix(in srgb, var(--mlh-orange) 18%, transparent);
+  border-left: 3px solid var(--mlh-orange);
+  border-radius: var(--radius-sm);
+}
+
+.flag--blocking,
+.checklist__item--blocking {
+  color: var(--mlh-white);
+  background: color-mix(in srgb, var(--mlh-red) 22%, transparent);
+  border-left-color: var(--mlh-red);
+}
+
+.checklist__item {
+  background: color-mix(in srgb, var(--mlh-white) 8%, transparent);
+  border-left-color: var(--mlh-grey-50);
+  color: var(--color-muted);
+}
+
+/* ---------- Expandable mission reasoning ---------- */
+.mission__detail {
+  border-top: 2px solid color-mix(in srgb, var(--mlh-white) 10%, transparent);
+  padding-top: var(--space-2);
+}
+
+.mission__detail-body {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.mission__detail-slot {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--mlh-white) 4%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.mission__detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--mlh-white);
+}
+
+.mission__detail-swap {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* ---------- Alternatives ---------- */
+.alts {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.alts summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--mlh-grey-25);
+  padding: var(--space-1) 0;
+}
+
+.alts summary:focus-visible {
+  outline: 3px solid var(--mlh-yellow);
+  outline-offset: 2px;
+}
+
+.mission__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.mission__caveat {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.tie {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--mlh-grey-85);
+  border: 2px solid var(--mlh-purple);
+  border-radius: var(--radius-md);
+}
+
+.tie__why {
+  font-size: 14px;
+  color: var(--mlh-white);
+}
+
+/* ---------- Celebration ---------- */
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--mlh-navy) 88%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.celebration__confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 12px;
+  border-radius: 1px;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes confetti-fall {
+  from { transform: translateY(-20px) rotate(0deg); }
+  to { transform: translateY(105vh) rotate(540deg); }
+}
+
+.celebration__panel {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  max-width: 560px;
+  padding: var(--space-5);
+  text-align: center;
+  background: var(--color-surface);
+  border: 3px solid var(--color-xp);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pixel);
+}
+
+.celebration__eyebrow {
+  font: 8px var(--font-display);
+  letter-spacing: 0.1em;
+  color: var(--color-xp);
+}
+
+.celebration__title {
+  font: 20px var(--font-display);
+  color: var(--mlh-white);
+}
+
+.celebration__trophy {
+  font-size: 48px;
+  line-height: 1;
+  animation: trophy-bounce 900ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes trophy-bounce {
+  0% { transform: scale(0.4) rotate(-12deg); }
+  60% { transform: scale(1.15) rotate(6deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.celebration__stats {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  text-align: left;
+}
+
+@media (min-width: 560px) {
+  .celebration__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.celebration__stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  background: var(--mlh-grey-85);
+  border-radius: var(--radius-sm);
+}
+
+.celebration__stats dt {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.celebration__stats dd {
+  margin: 0;
+  font: 10px var(--font-display);
+  color: var(--mlh-white);
+}
+
+.celebration__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.badge-tile {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--mlh-purple);
+  border: 2px solid var(--mlh-black);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+
+.badge-tile__label {
+  font: 8px var(--font-display);
+  color: var(--mlh-white);
+}
+
+.badge-tile__why {
+  font-size: 14px;
+  color: var(--mlh-white);
+}
+
+.celebration__caveat {
+  font-size: 14px;
+  color: var(--mlh-orange);
+}
+
+.celebration__note {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ring__fill,
+  .xp__fill,
+  .planet--ready,
+  .xp__gain,
+  .mission-banner,
+  .celebration__trophy,
+  .confetti {
+    animation: none;
+    transition: none;
+  }
+
+  .celebration__confetti {
+    display: none;
+  }
+}
