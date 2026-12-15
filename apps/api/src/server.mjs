@@ -145,25 +145,35 @@ async function readAllocationEvents() {
   return new Map();
 }
 
-/** Attach the event's own city and coordinates when the allocation import has them. */
-function withEventLocation(assignments, eventsByName) {
+/**
+ * Attach what we know about each assignment's event: its own city and
+ * coordinates from the allocation import, and its event pack from the shipments
+ * Zoho holds (`sync:packs` writes those).
+ */
+function withEventLocation(assignments, eventsByName, packs = {}) {
   return assignments.map((row) => {
     const identifier = row?.Events?.Identifier;
     const event = (identifier && eventsByName.get(String(identifier).toLowerCase())) || eventsByName.get(String(row?.Events?.ID ?? ""));
-    if (!event) return row;
+    const pack = packs[String(identifier ?? "").toLowerCase()] ?? null;
+    if (!event && !pack) return row;
     return {
       ...row,
-      Event_City: event.city ?? "",
-      Event_Country: event.country ?? "",
-      Event_Lat: typeof event.lat === "number" ? event.lat : null,
-      Event_Lng: typeof event.lng === "number" ? event.lng : null,
-      Event_Pack_Status: str(event.packStatus) || "",
+      Event_City: event?.city ?? "",
+      Event_Country: event?.country ?? "",
+      Event_Lat: typeof event?.lat === "number" ? event.lat : null,
+      Event_Lng: typeof event?.lng === "number" ? event.lng : null,
+      Event_Pack_Status: pack?.status ?? str(event?.packStatus),
+      Event_Pack_Progress: typeof pack?.progress === "number" ? pack.progress : null,
+      Event_Pack_Carrier: pack?.carrier ?? "",
+      Event_Pack_Tracking: Array.isArray(pack?.tracking) ? pack.tracking.join(", ") : "",
+      Event_Pack_Shipped_At: pack?.shippedAt ?? "",
+      Event_Pack_Shipments: pack ? `${pack.shipped}/${pack.shipments}` : "",
     };
   });
 }
 
 /** One coaCh as the app maps it: their staff row, their assignments, their art. */
-function profilePayload(snapshot, recordId, role, eventsByName = new Map()) {
+function profilePayload(snapshot, recordId, role, eventsByName = new Map(), packs = {}) {
   const staff = snapshot.staff.find((row) => row.ID === recordId);
   if (!staff) return null;
   const mine = (snapshot.assignments ?? []).filter((row) => row.Staff?.ID === recordId);
@@ -171,7 +181,7 @@ function profilePayload(snapshot, recordId, role, eventsByName = new Map()) {
     role,
     generatedAt: snapshot.generatedAt,
     staff,
-    assignments: withEventLocation(mine, eventsByName),
+    assignments: withEventLocation(mine, eventsByName, packs),
     art: snapshot.cartoons?.[recordId] ?? null,
   };
 }
@@ -634,7 +644,8 @@ const server = createServer(async (request, response) => {
     }
 
     if (url.pathname === "/api/session") {
-      const payload = profilePayload(snapshot, access.recordId, access.role, await readAllocationEvents());
+      const [eventsByName, packFile] = await Promise.all([readAllocationEvents(), readJson("packs.json")]);
+      const payload = profilePayload(snapshot, access.recordId, access.role, eventsByName, packFile?.packs ?? {});
       if (!payload) {
         send(response, 401, { error: "invalid_token" });
         return;
@@ -653,7 +664,8 @@ const server = createServer(async (request, response) => {
         return;
       }
       const recordId = url.searchParams.get("id") ?? "";
-      const payload = profilePayload(snapshot, recordId, access.role, await readAllocationEvents());
+      const [eventsByName, packFile] = await Promise.all([readAllocationEvents(), readJson("packs.json")]);
+      const payload = profilePayload(snapshot, recordId, access.role, eventsByName, packFile?.packs ?? {});
       if (!payload) {
         send(response, 404, { error: "not_found" });
         return;

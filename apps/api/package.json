@@ -8,7 +8,8 @@
     "dev": "node src/server.mjs",
     "test": "vitest run",
     "typecheck": "tsc -p .",
-    "sync:allocation": "vite-node scripts/sync-allocation.mts"
+    "sync:allocation": "vite-node scripts/sync-allocation.mts",
+    "sync:packs": "node scripts/sync-packs.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

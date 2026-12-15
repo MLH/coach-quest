@@ -197,7 +197,7 @@
 
 @media (min-width: 900px) {
   .trainer__body {
-    grid-template-columns: 176px minmax(0, 1fr) minmax(0, 1.02fr);
+    grid-template-columns: 176px minmax(0, 1fr);
     align-items: start;
   }
 }
@@ -867,6 +867,12 @@
 .pack__status {
   font-size: 14px;
   color: var(--mlh-white);
+}
+
+.pack__tracking {
+  font: 12px var(--font-display);
+  color: var(--mlh-yellow);
+  letter-spacing: 0.02em;
 }
 
 .pack__hint {

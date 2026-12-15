@@ -63,6 +63,11 @@ export interface ZohoAssignmentRow {
   Event_Country?: ZohoValue;
   Event_Lat?: ZohoValue;
   Event_Pack_Status?: ZohoValue;
+  Event_Pack_Progress?: ZohoValue;
+  Event_Pack_Carrier?: ZohoValue;
+  Event_Pack_Tracking?: ZohoValue;
+  Event_Pack_Shipped_At?: ZohoValue;
+  Event_Pack_Shipments?: ZohoValue;
   Event_Lng?: ZohoValue;
   ID: string;
   Type?: ZohoValue;
@@ -154,6 +159,24 @@ const PACK_STATUSES: Record<string, EventPackStatus> = {
   delivered: "delivered",
 };
 
+/** The carrier, tracking numbers and ship count, or null when the sync has none. */
+function eventPackTracking(row: ZohoAssignmentRow): StaffingRecord["eventPackTracking"] {
+  const tracking = str(row.Event_Pack_Tracking)
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const carrier = str(row.Event_Pack_Carrier) || null;
+  if (!tracking.length && !carrier) return null;
+  const counts = str(row.Event_Pack_Shipments).match(/^(\d+)\/(\d+)$/);
+  return {
+    carrier,
+    tracking,
+    shippedAt: str(row.Event_Pack_Shipped_At) || null,
+    shipped: counts ? Number(counts[1]) : 0,
+    shipments: counts ? Number(counts[2]) : 0,
+  };
+}
+
 /** The event pack's status as the allocation import spells it, or undefined when it has none. */
 function eventPackStatus(value: ZohoValue | undefined): EventPackStatus | undefined {
   const key = str(value).trim().toLowerCase();
@@ -187,6 +210,8 @@ export function mapStaffingHistory(rows: ZohoAssignmentRow[]): StaffingRecord[] 
         },
         eventCoordinates: coordinates(row.Event_Lat, row.Event_Lng),
         eventPack: eventPackStatus(row.Event_Pack_Status),
+        eventPackProgress: num(row.Event_Pack_Progress) ?? undefined,
+        eventPackTracking: eventPackTracking(row),
       };
     })
     .filter((record): record is StaffingRecord => record !== null)
