@@ -41,8 +41,35 @@ export const REGIONS: RegionBounds[] = [
  * Where a region pin belongs: which zoomed region a country sits in. Anything
  * unlisted falls back to the world view rather than being guessed at.
  */
+/** Zoho holds country names as often as ISO codes, so accept both. */
+const COUNTRY_ALIASES: Record<string, string> = {
+  "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US", USA: "US", "U.S.": "US", "U.S.A.": "US",
+  CANADA: "CA", MEXICO: "MX", MÉXICO: "MX",
+  "UNITED KINGDOM": "GB", UK: "GB", "GREAT BRITAIN": "GB", ENGLAND: "GB", SCOTLAND: "GB", WALES: "GB",
+  "NORTHERN IRELAND": "GB", IRELAND: "IE", GERMANY: "DE", DEUTSCHLAND: "DE", FRANCE: "FR", SPAIN: "ES",
+  ESPAÑA: "ES", ITALY: "IT", ITALIA: "IT", NETHERLANDS: "NL", "THE NETHERLANDS": "NL", BELGIUM: "BE",
+  PORTUGAL: "PT", SWITZERLAND: "CH", AUSTRIA: "AT", SWEDEN: "SE", NORWAY: "NO", DENMARK: "DK",
+  FINLAND: "FI", POLAND: "PL", CZECHIA: "CZ", "CZECH REPUBLIC": "CZ", ROMANIA: "RO", GREECE: "GR",
+  TURKEY: "TR", TÜRKIYE: "TR", UKRAINE: "UA", INDIA: "IN", PAKISTAN: "PK", BANGLADESH: "BD",
+  "SRI LANKA": "LK", NEPAL: "NP", CHINA: "CN", "HONG KONG": "HK", TAIWAN: "TW", JAPAN: "JP",
+  "SOUTH KOREA": "KR", "KOREA, REPUBLIC OF": "KR", SINGAPORE: "SG", MALAYSIA: "MY", INDONESIA: "ID",
+  PHILIPPINES: "PH", THAILAND: "TH", VIETNAM: "VN", "VIET NAM": "VN", CAMBODIA: "KH", MYANMAR: "MM",
+  MONGOLIA: "MN", AUSTRALIA: "AU", "NEW ZEALAND": "NZ", FIJI: "FJ", "PAPUA NEW GUINEA": "PG",
+  "UNITED ARAB EMIRATES": "AE", UAE: "AE", ISRAEL: "IL", "SAUDI ARABIA": "SA", QATAR: "QA",
+  KUWAIT: "KW", BAHRAIN: "BH", OMAN: "OM", JORDAN: "JO", LEBANON: "LB", EGYPT: "EG",
+  "SOUTH AFRICA": "ZA", NIGERIA: "NG", KENYA: "KE", GHANA: "GH",
+};
+
+/** Fold a country name or code onto the ISO-3166 alpha-2 key the tables use. */
+export function normalizeCountry(country: string): string {
+  const raw = country.trim();
+  const upper = raw.toUpperCase();
+  if (COUNTRY_POINTS[upper]) return upper;
+  return COUNTRY_ALIASES[upper] ?? upper;
+}
+
 export function regionForCountry(countryCode: string): RegionKey {
-  const code = countryCode.trim().toUpperCase();
+  const code = normalizeCountry(countryCode);
   if (NORTH_AMERICA.has(code)) return "north-america";
   if (EUROPE.has(code)) return "europe";
   if (APAC.has(code)) return "apac";
@@ -97,7 +124,7 @@ export const SUBDIVISION_POINTS: Record<string, [number, number]> = {
 
 /** The pin for a coaCh, falling back from their state/province to their country. */
 export function pointFor(countryCode: string, subdivision: string): { lat: number; lon: number } | null {
-  const code = countryCode.trim().toUpperCase();
+  const code = normalizeCountry(countryCode);
   const sub = subdivision.trim().toUpperCase();
   const detailed = SUBDIVISION_POINTS[sub];
   if (detailed && (code === "US" || code === "CA")) return { lat: detailed[0], lon: detailed[1] };
