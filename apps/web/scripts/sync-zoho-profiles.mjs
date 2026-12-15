@@ -33,6 +33,8 @@ const APP = process.env.ZOHO_APP ?? "hackathons";
 const REPORTS = {
   staff: "Staff_Report",
   assignments: "All_Member_Event_Assignments",
+  /** The Staff view that actually carries the cartoon uploads. */
+  cartoons: "Staff_Report_Cartoons",
 };
 
 /** Only coaChes; the same Staff form also holds Event Staff, Streamers and other MLHers. */
@@ -42,8 +44,13 @@ const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 const outFile = join(publicDir, "zoho-profiles.json");
 const artDir = join(publicDir, "coach-art");
 
-/** Zoho offers the finished cartoon first; the reference photo is only a fallback. */
-const CARTOON_FIELDS = ["MLHer_Cartoon", "MLHer_Cartoon1"];
+/**
+ * Field order matters, checked against the Staff Report (Cartoons) view:
+ * `MLHer_Cartoon` is empty across the view, `MLHer_Cartoon_Raw_File` holds the
+ * cartoon PNG, `MLHer_Cartoon1` is usually the headshot it was drawn from, and
+ * the reference photos are the rawest fallback.
+ */
+const CARTOON_FIELDS = ["MLHer_Cartoon_Raw_File", "MLHer_Cartoon", "MLHer_Cartoon1"];
 const REFERENCE_FIELDS = ["Reference_Photo_1", "Reference_Photo_2", "Reference_Photo_3"];
 
 /** Browsers cannot display HEIC, so those reference photos are skipped. */
@@ -74,11 +81,13 @@ function extensionOf(relativePath) {
   return (/\.(png|jpe?g|gif|webp|svg|avif)$/i.exec(filepath)?.[0] ?? ".png").toLowerCase().replace(".jpeg", ".jpg");
 }
 
-async function collectCartoons(token, staff) {
+async function collectCartoons(token, staff, artRows) {
   await mkdir(artDir, { recursive: true });
   const cartoons = {};
   let downloaded = 0;
-  for (const row of staff) {
+  for (const staffRow of staff) {
+    // The cartoon columns live in their own view; fall back to the staff row.
+    const row = artRows.get(staffRow.ID) ?? staffRow;
     const cartoonPath = firstFile(row, CARTOON_FIELDS);
     const referencePath = firstFile(row, REFERENCE_FIELDS);
     if (!cartoonPath && !referencePath) continue;
@@ -147,13 +156,18 @@ async function fetchReport(token, report, criteria) {
 
 async function main() {
   const token = await accessToken();
-  const [staff, assignments] = await Promise.all([
+  const [staff, assignments, artRows] = await Promise.all([
     fetchReport(token, REPORTS.staff, STAFF_CRITERIA),
     fetchReport(token, REPORTS.assignments, STAFF_CRITERIA),
+    fetchReport(token, REPORTS.cartoons, STAFF_CRITERIA),
   ]);
 
   const coachIds = new Set(staff.map((row) => row.ID));
-  const { cartoons, downloaded } = await collectCartoons(token, staff);
+  const { cartoons, downloaded } = await collectCartoons(
+    token,
+    staff,
+    new Map(artRows.map((row) => [row.ID, row])),
+  );
   const snapshot = {
     generatedAt: new Date().toISOString(),
     reports: REPORTS,
